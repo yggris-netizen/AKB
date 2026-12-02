@@ -1,0 +1,83 @@
+{
+  "version": "demo-1",
+  "books": {
+    "G": ["gradient-descent", "Gradient Descent, Step by Step"],
+    "Q": ["model-quality", "Measuring Model Quality"],
+    "N": ["neural-net-basics", "Нейронная сеть своими руками"]
+  },
+  "lessons": [
+    {
+      "id": "demo-1",
+      "group": "Demo week",
+      "title": "Lesson 1. Training as a search for low loss",
+      "hours": 2,
+      "readings": [
+        {"book": "G", "from": 2, "to": 4, "kind": "основное"},
+        {"book": "G", "from": 5, "to": 6, "kind": "дополнительное"}
+      ],
+      "practice": "Take five points and the model y = k * x. Try k = 0.5, 1 and 2, compute the mean squared error for each, and say which k is best.",
+      "questions": [
+        {
+          "text": "What does a loss function measure, and why do we square the differences in the mean squared error?",
+          "answer": "The loss is one number that says how wrong the predictions are; larger means worse. Squaring makes every error positive and punishes large mistakes more than small ones.",
+          "pages": "G 2"
+        },
+        {
+          "text": "Why does gradient descent step against the gradient?",
+          "answer": "The gradient points uphill, toward a larger loss. Moving the opposite way decreases the loss.",
+          "pages": "G 3"
+        },
+        {
+          "text": "What happens if the learning rate is too small, and what if it is too large?",
+          "answer": "Too small: training is very slow. Too large: steps overshoot the minimum and the loss jumps around or grows.",
+          "pages": "G 4",
+          "note": "Hyperparameters are chosen by you before training, not learned."
+        }
+      ]
+    },
+    {
+      "id": "demo-2",
+      "group": "Demo week",
+      "title": "Lesson 2. Measuring quality honestly",
+      "hours": 2,
+      "readings": [
+        {"book": "Q", "from": 2, "to": 4, "kind": "основное"}
+      ],
+      "practice": "",
+      "questions": [
+        {
+          "text": "Why is accuracy misleading on unbalanced classes? Give an example.",
+          "answer": "If one transaction in a thousand is fraud, a model that always says 'not fraud' is 99.9% accurate and finds no fraud at all.",
+          "pages": "Q 3"
+        },
+        {
+          "text": "How do precision and recall differ?",
+          "answer": "Precision: of the cases flagged, how many were truly positive. Recall: of all truly positive cases, how many were found.",
+          "pages": "Q 4"
+        }
+      ]
+    },
+    {
+      "id": "demo-3",
+      "group": "Неделя-демо",
+      "title": "Урок 3. Нейрон и нелинейность",
+      "hours": 2,
+      "readings": [
+        {"book": "N", "from": 2, "to": 3, "kind": "основное"}
+      ],
+      "practice": "Нарисуйте нейрон с тремя входами и запишите его выход для любых чисел.",
+      "questions": [
+        {
+          "text": "Из чего складывается выход нейрона?",
+          "answer": "Входы умножаются на веса, результаты складываются, прибавляется смещение, и сумма проходит через функцию активации.",
+          "pages": "N 2"
+        },
+        {
+          "text": "Зачем нужна функция активации?",
+          "answer": "Без неё любая сеть остаётся линейной функцией; нелинейность позволяет выражать более сложные зависимости.",
+          "pages": "N 3"
+        }
+      ]
+    }
+  ]
+}

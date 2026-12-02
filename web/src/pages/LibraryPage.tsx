@@ -1,0 +1,109 @@
+import { Search } from "lucide-react";
+import { useEffect, useState } from "react";
+import { BookCard } from "../components/BookCard";
+import { Segmented } from "../components/ui/controls";
+import { api, errorText } from "../lib/api";
+import { books as booksWord } from "../lib/format";
+import type { BookList } from "../lib/types";
+
+const PAGE = 48;
+
+function useDebounced<T>(value: T, ms: number): T {
+  const [out, setOut] = useState(value);
+  useEffect(() => {
+    const id = window.setTimeout(() => setOut(value), ms);
+    return () => window.clearTimeout(id);
+  }, [value, ms]);
+  return out;
+}
+
+export function LibraryPage() {
+  const [q, setQ] = useState("");
+  const [language, setLanguage] = useState("");
+  const [excludeDefects, setExcludeDefects] = useState(false);
+  const [limit, setLimit] = useState(PAGE);
+  const [data, setData] = useState<BookList | null>(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const query = useDebounced(q, 250);
+
+  useEffect(() => {
+    setLimit(PAGE);
+  }, [query, language, excludeDefects]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+    api
+      .books({ q: query, language, excludeDefects, limit }, controller.signal)
+      .then((result) => {
+        setData(result);
+        setError("");
+      })
+      .catch((e) => {
+        if ((e as Error).name !== "AbortError") setError(errorText(e));
+      })
+      .finally(() => setLoading(false));
+    return () => controller.abort();
+  }, [query, language, excludeDefects, limit]);
+
+  return (
+    <div className="mx-auto w-full max-w-[96rem] px-5 pb-16 sm:px-8">
+      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 pt-8 pb-5">
+        <h1 className="font-serif text-[clamp(1.75rem,3vw,2.5rem)] leading-tight font-semibold">Библиотека</h1>
+        {data && <p className="text-sm text-muted">{booksWord(data.total)}</p>}
+      </div>
+
+      <form role="search" className="mb-8 flex flex-wrap items-center gap-3" onSubmit={(e) => e.preventDefault()}>
+        <label className="relative min-w-[14rem] flex-1 sm:max-w-md">
+          <span className="sr-only">Поиск по названию, автору или номеру</span>
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden />
+          <input className="field pl-9" type="search" placeholder="Название или автор" value={q} onChange={(e) => setQ(e.target.value)} />
+        </label>
+        <Segmented
+          label="Язык книги"
+          value={language}
+          onChange={setLanguage}
+          options={[
+            { value: "", label: "Все" },
+            { value: "ru", label: "Русский" },
+            { value: "en", label: "English" },
+          ]}
+        />
+        <label className="flex cursor-pointer items-center gap-2 text-sm">
+          <input type="checkbox" className="size-4 accent-[var(--accent)]" checked={excludeDefects} onChange={(e) => setExcludeDefects(e.target.checked)} />
+          Без дефектов текста
+        </label>
+      </form>
+
+      {error && (
+        <div role="alert" className="max-w-xl rounded-lg border border-line bg-surface p-4 text-sm">
+          <p className="font-medium">Каталог не загрузился</p>
+          <p className="mt-1 text-muted">{error}</p>
+        </div>
+      )}
+
+      {data && data.items.length === 0 && !error && (
+        <p className="max-w-md text-muted">
+          Ничего не найдено. Измените запрос или уберите фильтры.
+        </p>
+      )}
+
+      {data && data.items.length > 0 && (
+        <div className={`grid grid-cols-2 gap-x-6 gap-y-10 transition-opacity sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 ${loading ? "opacity-70" : ""}`}>
+          {data.items.map((book) => (
+            <BookCard key={book.book_id} book={book} />
+          ))}
+        </div>
+      )}
+
+      {data && data.total > data.items.length && (
+        <div className="mt-12 flex justify-center">
+          <button type="button" className="btn" onClick={() => setLimit(limit + PAGE)}>
+            Показать ещё ({data.total - data.items.length})
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

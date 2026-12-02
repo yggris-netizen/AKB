@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=77.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "akb"
+version = "0.1.0"
+description = "AKB: a local-first study library with hybrid search, a reader and an AI tutor"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = [
+    "pymupdf>=1.24",
+    "rapidocr-onnxruntime>=1.3",
+    "chromadb>=0.4.22",
+    "ollama>=0.1.6",
+    "pydantic>=2.6.0",
+    "python-dotenv>=1.0.0",
+    "sqlalchemy>=2.0.25",
+    "alembic>=1.13.1",
+    "fastapi>=0.109.0",
+    "uvicorn>=0.27.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0.0"]
+tools = ["pandas>=2.2.0", "pypdfium2>=4.25.0"]
+ui = ["streamlit>=1.30.0"]
+voice = ["faster-whisper>=1.2"]
+ocr = ["img2pdf>=0.5", "pillow>=10"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
