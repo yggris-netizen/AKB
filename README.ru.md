@@ -1,5 +1,7 @@
 # AKB: AI Knowledge Base
 
+[![CI](https://github.com/yggris-netizen/AKB/actions/workflows/ci.yml/badge.svg)](https://github.com/yggris-netizen/AKB/actions/workflows/ci.yml)
+
 Локальная учебная библиотека. Кладёте PDF, затем читаете, ищете, задаёте
 вопросы и идёте по учебной программе с отслеживанием прогресса. Всё работает
 на вашем компьютере; облачные модели необязательны и нужны только репетитору.
@@ -74,7 +76,7 @@ python -m akb backup
 
 ```bash
 pip install -e ".[dev,tools,ui,ocr]"
-python -m pytest -q             # 192 теста
+python -m pytest -q             # 188 тестов
 cd web && npm run build
 ```
 

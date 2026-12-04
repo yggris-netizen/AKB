@@ -1,5 +1,7 @@
 # AKB: AI Knowledge Base
 
+[![CI](https://github.com/yggris-netizen/AKB/actions/workflows/ci.yml/badge.svg)](https://github.com/yggris-netizen/AKB/actions/workflows/ci.yml)
+
 A local-first study library. Put your PDFs in, then read, search, ask questions
 and follow a learning programme with progress tracking. Everything runs on your
 machine; cloud LLMs are optional and used only by the tutor.
@@ -99,7 +101,7 @@ does, or run `npm run dev` in `web/` for development.
 
 ```bash
 pip install -e ".[dev,tools,ui,ocr]"
-python -m pytest -q             # 192 tests
+python -m pytest -q             # 188 tests
 cd web && npm run build         # type check and bundle
 ```
 
