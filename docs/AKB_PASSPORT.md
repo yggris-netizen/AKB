@@ -140,9 +140,6 @@
 | `set_quality.py` | признак качества книги | `--apply` |
 | `fill_language.py` | заполнение языка | `--apply` |
 | `fill_book_facts.py` | размер файла, тип PDF, статус OCR | `--apply` |
-| `fix_soft_hyphens.py` | мягкие переносы в чанках и векторах | `--apply` |
-| `fix_text_artifacts.py` | артефакты PDF | `--apply` |
-| `reenrich.py` | повторные метаданные у книг-заглушек | `--apply` |
 | `export_book.py` | выгрузка книги с читаемым именем | `--apply` |
 
 ### Пишут сразу: осторожно
