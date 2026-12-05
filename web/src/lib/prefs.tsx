@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { ReactNode } from "react";
 import { api } from "./api";
 import type { Prefs } from "./types";
+import { setLang, tr, translate, type T } from "./i18n";
 
 // Значения совпадают с UiPrefs в src/akb/api_v1.py.
 export const DEFAULTS: Prefs = {
@@ -20,6 +21,9 @@ export const DEFAULTS: Prefs = {
   default_style: null,
   show_provider: true,
   local_only: false,
+  voice_model: "small",
+  voice_language: "ru",
+  ui_language: "ru",
 };
 
 const CACHE_KEY = "akb_prefs";
@@ -31,6 +35,9 @@ const FONTS = {
 
 export function applyPrefs(p: Prefs): void {
   const root = document.documentElement;
+  setLang(p.ui_language);
+  root.lang = p.ui_language;
+  document.title = tr("AKB: учебная библиотека");
   root.dataset.theme = p.theme;
   root.dataset.focus = String(p.focus_reading);
   const set = (name: string, value: string) => root.style.setProperty(name, value);
@@ -124,4 +131,9 @@ export function usePrefs(): PrefsContext {
   const value = useContext(Ctx);
   if (!value) throw new Error("usePrefs вне PrefsProvider");
   return value;
+}
+
+export function useT(): T {
+  const lang = usePrefs().prefs.ui_language;
+  return useCallback<T>((key, vars) => translate(lang, key, vars), [lang]);
 }

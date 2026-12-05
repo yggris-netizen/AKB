@@ -3,8 +3,10 @@ import { useEffect, useMemo, useState } from "react";
 import { api, errorText } from "../lib/api";
 import { readerHref } from "../lib/router";
 import type { Marked } from "../lib/types";
+import { useT } from "../lib/prefs";
 
 export function BookmarksPage() {
+  const t = useT();
   const [items, setItems] = useState<Marked[] | null>(null);
   const [error, setError] = useState("");
   const [bookId, setBookId] = useState("");
@@ -27,12 +29,12 @@ export function BookmarksPage() {
   return (
     <div className="mx-auto w-full max-w-4xl px-5 pb-16 sm:px-8">
       <div className="flex flex-wrap items-center justify-between gap-3 pt-8 pb-5">
-        <h1 className="font-serif text-[clamp(1.75rem,3vw,2.5rem)] leading-tight font-semibold">Закладки и заметки</h1>
+        <h1 className="font-serif text-[clamp(1.75rem,3vw,2.5rem)] leading-tight font-semibold">{t("Закладки и заметки")}</h1>
         {books.length > 1 && (
           <>
-            <label className="sr-only" htmlFor="mark-book">Книга</label>
+            <label className="sr-only" htmlFor="mark-book">{t("Книга")}</label>
             <select id="mark-book" className="field w-auto max-w-[18rem]" value={bookId} onChange={(e) => setBookId(e.target.value)}>
-              <option value="">Все книги</option>
+              <option value="">{t("Все книги")}</option>
               {books.map(([id, title]) => (
                 <option key={id} value={id}>{title}</option>
               ))}
@@ -43,12 +45,12 @@ export function BookmarksPage() {
 
       {error && (
         <div role="alert" className="max-w-xl rounded-lg border border-line bg-surface p-4 text-sm">
-          <p className="font-medium">Список не загрузился</p>
+          <p className="font-medium">{t("Список не загрузился")}</p>
           <p className="mt-1 text-muted">{error}</p>
         </div>
       )}
       {items && items.length === 0 && (
-        <p className="max-w-md text-muted">Пока ничего нет. Нажмите «В закладки» или напишите заметку на странице в читалке.</p>
+        <p className="max-w-md text-muted">{t("Пока ничего нет. Нажмите «В закладки» или напишите заметку на странице в читалке.")}</p>
       )}
       <ul>
         {shown.map((m) => (
@@ -56,9 +58,9 @@ export function BookmarksPage() {
             <a href={readerHref(m.book_id, m.page_num)} className="group block">
               <p className="flex flex-wrap items-baseline gap-x-3">
                 <span className="font-serif font-semibold group-hover:underline">{m.book_title}</span>
-                <span className="text-sm text-muted">страница {m.page_num}</span>
-                {m.bookmarked && <Bookmark className="size-4 self-center text-accent" aria-label="В закладках" />}
-                {m.note_md.trim() && <NotebookPen className="size-4 self-center text-muted" aria-label="Есть заметка" />}
+                <span className="text-sm text-muted">{t("страница {page}", { page: m.page_num })}</span>
+                {m.bookmarked && <Bookmark className="size-4 self-center text-accent" aria-label={t("В закладках")} />}
+                {m.note_md.trim() && <NotebookPen className="size-4 self-center text-muted" aria-label={t("Есть заметка")} />}
               </p>
               {m.note_md.trim() && <p className="mt-1 line-clamp-3 max-w-prose text-[0.9375rem] whitespace-pre-line text-muted">{m.note_md}</p>}
             </a>

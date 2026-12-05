@@ -1,8 +1,10 @@
 import { Download } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api, errorText } from "../../lib/api";
+import { useT } from "../../lib/prefs";
 
 export function NoteTab({ bookId, page, initial }: { bookId: string; page: number; initial: string }) {
+  const t = useT();
   const [text, setText] = useState(initial);
   const [status, setStatus] = useState<"saved" | "dirty" | "saving" | "error">("saved");
   const [error, setError] = useState("");
@@ -40,7 +42,7 @@ export function NoteTab({ bookId, page, initial }: { bookId: string; page: numbe
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `konspekt_стр${page}.md`;
+      a.download = t("konspekt_стр{page}.md", { page });
       a.click();
       URL.revokeObjectURL(url);
     } catch (e) {
@@ -48,20 +50,20 @@ export function NoteTab({ bookId, page, initial }: { bookId: string; page: numbe
     }
   }
 
-  const label = { saved: "Сохранено", dirty: "Есть несохранённые изменения", saving: "Сохраняется…", error: "Не сохранено" }[status];
+  const label = { saved: t("Сохранено"), dirty: t("Есть несохранённые изменения"), saving: t("Сохраняется…"), error: t("Не сохранено") }[status];
 
   return (
     <div className="grid gap-3">
       <label htmlFor="note" className="text-sm">
-        Моя заметка к странице
-        <span className="block text-xs text-muted">Заметка остаётся у вас и в модель не отправляется.</span>
+        {t("Моя заметка к странице")}
+        <span className="block text-xs text-muted">{t("Заметка остаётся у вас и в модель не отправляется.")}</span>
       </label>
       <textarea
         id="note"
         className="field"
         rows={8}
         value={text}
-        placeholder="Что важно запомнить, что осталось непонятным"
+        placeholder={t("Что важно запомнить, что осталось непонятным")}
         onChange={(e) => {
           setText(e.target.value);
           latest.current = e.target.value;
@@ -79,7 +81,7 @@ export function NoteTab({ bookId, page, initial }: { bookId: string; page: numbe
       <div>
         <button type="button" className="btn" onClick={download}>
           <Download className="size-4" aria-hidden />
-          Скачать конспект (.md)
+          {t("Скачать конспект (.md)")}
         </button>
       </div>
     </div>

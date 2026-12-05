@@ -21,7 +21,7 @@ jobs:
       - name: Install
         run: |
           python -m pip install --upgrade pip
-          pip install -e ".[dev,tools,ui,ocr]"
+          pip install -e ".[dev,tools,ocr]"
       - name: Tests
         run: python -m pytest -q
 

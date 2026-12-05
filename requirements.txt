@@ -1,1 +1,1 @@
--e .[dev,tools,ui,voice,ocr]
+-e .[dev,tools,voice,ocr]

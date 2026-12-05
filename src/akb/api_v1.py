@@ -9,10 +9,12 @@ X-AKB-Token, если задан AKB_API_TOKEN; без токена работа
 from __future__ import annotations
 
 import hashlib
+import io
 import logging
 import os
 import re
 import secrets
+import threading
 from collections import Counter
 from functools import lru_cache
 from pathlib import Path
@@ -22,8 +24,9 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from starlette.concurrency import run_in_threadpool
 
-from . import learning
+from . import learning, voice
 from .config import BASE_DIR, DATA_DIR, PROGRAM_PATH
 from .reader_service import BookInfo, PageBundle, ReaderService, SearchHit
 from .tutor.export import page_summary
@@ -41,6 +44,7 @@ RENDER_CACHE_LIMIT = 300 * 1024 * 1024  # байт; старые рендеры 
 COVER_WIDTH = 360
 PAGE_SCALES = (1.0, 1.5, 2.0, 2.5, 3.0)
 DEFAULT_SCALE = 2.0
+AUDIO_LIMIT = 25 * 1024 * 1024  # байт, одна запись голосового ответа
 
 _warned_dev_mode = False
 
@@ -95,6 +99,10 @@ def get_cache_root() -> Path:
 
 def get_program_path() -> Path:
     return PROGRAM_PATH
+
+
+def get_voice_root() -> Path:
+    return DATA_DIR / "models" / "whisper"
 
 
 router = APIRouter(prefix="/api/v1", tags=["v1"], dependencies=[Depends(require_token)])
@@ -340,7 +348,7 @@ def get_page(book_id: str, page_num: int, reader: ReaderService = Depends(get_re
     bundle = _page_bundle(reader, book_id, page_num)
     marks, notes = _counters(storage)
     state = storage.get_page_state(book_id, page_num)
-    cached = [CachedExplanation(mode=r["mode"], style=(r["prompt_version"].split(":") + [None])[1],
+    cached = [CachedExplanation(mode=r["mode"], style=(r["prompt_version"].split(":") + [""])[1] or None,
                                 mode_label=MODES.get(r["mode"], r["mode"]),
                                 provider=r["provider"], model_name=r["model_name"],
                                 updated_at=r["updated_at"])
@@ -411,6 +419,7 @@ def search(body: SearchIn, reader: ReaderService = Depends(get_reader)) -> Searc
 
 Mode = Literal["simple", "formulas_code", "self_check"]
 Style = Literal["concise", "analogies", "rigorous"]
+Language = Literal["ru", "en"]
 
 
 def _tutor_call(action):
@@ -433,6 +442,7 @@ class ExplainIn(BaseModel):
     force_refresh: bool = False
     style_hint: Style | None = None
     local_only: bool = False
+    language: Language = "ru"
 
 
 class TutorOut(BaseModel):
@@ -462,7 +472,7 @@ def tutor_explain(body: ExplainIn, reader: ReaderService = Depends(get_reader),
     _pdf(reader, body.book_id)
     result = _tutor_call(lambda: tutor.explain(
         body.book_id, body.page_num, body.mode, force_refresh=body.force_refresh,
-        local_only=body.local_only, style=body.style_hint))
+        local_only=body.local_only, style=body.style_hint, language=body.language))
     return _tutor_out(result, body.mode, body.style_hint)
 
 
@@ -471,6 +481,7 @@ class AskIn(BaseModel):
     page_num: int = Field(ge=1)
     question: str = Field(min_length=1, max_length=2000)
     local_only: bool = False
+    language: Language = "ru"
 
 
 class QaItem(BaseModel):
@@ -498,7 +509,8 @@ def tutor_ask(body: AskIn, reader: ReaderService = Depends(get_reader),
     known_book(body.book_id, reader)
     _pdf(reader, body.book_id)
     result = _tutor_call(lambda: tutor.ask_on_page(
-        body.book_id, body.page_num, body.question, local_only=body.local_only))
+        body.book_id, body.page_num, body.question, local_only=body.local_only,
+        language=body.language))
     return AskOut(answer=_tutor_out(result), history=_qa(storage, body.book_id, body.page_num))
 
 
@@ -518,6 +530,7 @@ class CompareIn(BaseModel):
     query: str = Field(min_length=1, max_length=500)
     items: list[CompareItem] = Field(min_length=2, max_length=3)
     local_only: bool = False
+    language: Language = "ru"
 
 
 @router.post("/tutor/compare", response_model=TutorOut)
@@ -532,7 +545,7 @@ def tutor_compare(body: CompareIn, reader: ReaderService = Depends(get_reader),
             bundle.chapter_title, " ".join(bundle.text.split())[:320], 0.0,
             bundle.is_toc_or_index, bundle.text))
     return _tutor_out(_tutor_call(lambda: tutor.compare_sources(
-        body.query, hits, local_only=body.local_only)))
+        body.query, hits, local_only=body.local_only, language=body.language)))
 
 
 # ---------------------------------------------------------------- заметки, закладки, конспект
@@ -602,6 +615,62 @@ def export_md(book_id: str, page_num: int, reader: ReaderService = Depends(get_r
         headers={"Content-Disposition": f'attachment; filename="{book_id}_p{page_num}.md"'})
 
 
+# ---------------------------------------------------------------- голосовые ответы
+
+VoiceModel = Literal["base", "small", "medium"]
+VoiceLanguage = Literal["ru", "en", "auto"]
+
+# Распознавание грузит процессор: записи обрабатываются по одной.
+_voice_lock = threading.Lock()
+
+
+class VoiceStatus(BaseModel):
+    installed: bool
+
+
+class TranscriptOut(BaseModel):
+    text: str
+
+
+@router.get("/voice", response_model=VoiceStatus)
+def voice_status() -> VoiceStatus:
+    return VoiceStatus(installed=voice.installed())
+
+
+def _transcribe(audio: bytes, model: str, root: str, language: str | None) -> str:
+    with _voice_lock:
+        try:
+            loaded = voice.load_model(model, root)
+        except Exception as error:  # noqa: BLE001 - нет сети при первой загрузке и т.п.
+            log.warning("модель распознавания не загрузилась: %s", error)
+            raise HTTPException(503, "Модель распознавания не загрузилась. "
+                                     "Для первой загрузки нужен интернет") from None
+        try:
+            return voice.transcribe(audio, model, root, language, loader=lambda *_: loaded)
+        except Exception as error:  # noqa: BLE001 - битая или неподдерживаемая запись
+            log.warning("запись не распознана: %s", error)
+            raise HTTPException(422, "Запись не удалось разобрать") from None
+
+
+@router.post("/voice/transcribe", response_model=TranscriptOut)
+async def voice_transcribe(request: Request, model: VoiceModel = "small",
+                           language: VoiceLanguage = "ru",
+                           root: Path = Depends(get_voice_root)) -> TranscriptOut:
+    """Тело запроса: сама запись. Она остаётся в памяти и никуда не отправляется."""
+    if not voice.installed():
+        raise HTTPException(503, "Модуль распознавания не установлен: пакет faster-whisper")
+    audio = io.BytesIO()
+    async for part in request.stream():
+        audio.write(part)
+        if audio.tell() > AUDIO_LIMIT:
+            raise HTTPException(413, "Запись слишком большая")
+    if not audio.tell():
+        raise HTTPException(422, "Запись пустая")
+    text = await run_in_threadpool(_transcribe, audio.getvalue(), model, str(root),
+                                   None if language == "auto" else language)
+    return TranscriptOut(text=text)
+
+
 # ---------------------------------------------------------------- настройки оформления
 
 class UiPrefs(BaseModel):
@@ -623,6 +692,9 @@ class UiPrefs(BaseModel):
     default_style: Style | None = None
     show_provider: bool = True
     local_only: bool = False
+    voice_model: VoiceModel = "small"
+    voice_language: VoiceLanguage = "ru"
+    ui_language: Language = "ru"
 
 
 def _prefs_path(cache_root: Path) -> Path:
@@ -844,7 +916,7 @@ def save_lesson_state(lesson_id: str, body: LessonStateIn,
                       reader: ReaderService = Depends(get_reader),
                       cache_root: Path = Depends(get_cache_root),
                       program_path: Path = Depends(get_program_path)) -> LessonDetailOut:
-    """Записывает отметки урока в data/learning/progress.json (общий файл со Streamlit)."""
+    """Записывает отметки урока в data/learning/progress.json."""
     program, lesson = _lesson_of(program_path, lesson_id)
     valid_pages = {f"{r['book']}:{n}" for r in lesson.get("readings", [])
                    for n in range(r["from"], r["to"] + 1)}
@@ -873,7 +945,7 @@ class ReportOut(BaseModel):
 @router.get("/learning/report", response_model=ReportOut)
 def learning_report(cache_root: Path = Depends(get_cache_root),
                     program_path: Path = Depends(get_program_path)) -> ReportOut:
-    """Отчёт об обучении для вставки в чат (тот же, что в Streamlit)."""
+    """Отчёт об обучении для вставки в чат."""
     if not program_path.is_file():
         raise HTTPException(404, "Файл программы learning/program.json не найден")
     program = _load_json(program_path, "program.json")
@@ -884,9 +956,10 @@ def learning_report(cache_root: Path = Depends(get_cache_root),
 
 @router.get("/books/{book_id}/pages/{page_num}/explanations/{mode}", response_model=TutorOut | None)
 def cached_explanation(book_id: str, page_num: int, mode: Mode, style: Style | None = None,
+                       language: Language = "ru",
                        reader: ReaderService = Depends(get_reader),
                        tutor: TutorService = Depends(get_tutor)) -> TutorOut | None:
     """Сохранённый разбор страницы. Модель не вызывается: нет разбора, нет и ответа (null)."""
     known_book(book_id, reader)
-    saved = tutor.cached(book_id, page_num, mode, style)
+    saved = tutor.cached(book_id, page_num, mode, style, language)
     return _tutor_out(saved, mode, style) if saved else None

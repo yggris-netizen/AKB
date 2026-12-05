@@ -1,11 +1,11 @@
 ﻿<#
-Создаёт на рабочем столе ярлыки AKB (интерфейс) и AKB Обучение (Streamlit).
+Создаёт на рабочем столе ярлык AKB.
 Запуск из папки проекта:  powershell -ExecutionPolicy Bypass -File scripts\make_shortcut.ps1
 #>
 $root = Split-Path $PSScriptRoot -Parent
 $desktop = [Environment]::GetFolderPath("Desktop")
 $shell = New-Object -ComObject WScript.Shell
-foreach ($item in @(@("AKB.lnk", "web.cmd"), @("AKB Обучение.lnk", "learn.cmd"))) {
+foreach ($item in @(,@("AKB.lnk", "web.cmd"))) {
     $target = Join-Path $root $item[1]
     if (-not (Test-Path $target)) { Write-Host "Нет файла $target, пропуск"; continue }
     $link = $shell.CreateShortcut((Join-Path $desktop $item[0]))

@@ -1,4 +1,5 @@
-import type { AskOut, BookList, LessonChanges, LessonDetail, Marked, Mode, Overview, PageOut, PageState, Prefs, QaItem, SearchOut, Style, TocItem, TutorOut } from "./types";
+import type { AskOut, BookList, LessonChanges, LessonDetail, Marked, Mode, Overview, PageOut, PageState, Prefs, QaItem, SearchOut, Style, TocItem, TutorOut, VoiceLanguage, VoiceModel } from "./types";
+import { serverText, tr, type Lang } from "./i18n";
 
 const BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? "";
 const TOKEN_KEY = "akb_token";
@@ -30,13 +31,13 @@ async function send(path: string, init: RequestInit = {}, signal?: AbortSignal):
   const headers = new Headers(init.headers);
   const token = getToken();
   if (token) headers.set("X-AKB-Token", token);
-  if (init.body) headers.set("Content-Type", "application/json");
+  if (init.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
   let response: Response;
   try {
     response = await fetch(`${BASE}/api/v1${path}`, { ...init, headers, signal });
   } catch (error) {
     if ((error as Error).name === "AbortError") throw error;
-    throw new ApiError(0, "Нет связи с API");
+    throw new ApiError(0, tr("Нет связи с API"));
   }
   if (!response.ok) {
     let detail = response.statusText;
@@ -51,7 +52,7 @@ async function send(path: string, init: RequestInit = {}, signal?: AbortSignal):
     } catch {
       /* тело не JSON */
     }
-    throw new ApiError(response.status, detail, details);
+    throw new ApiError(response.status, serverText(detail), details.map((d) => serverText(d)));
   }
   return response;
 }
@@ -82,15 +83,15 @@ export const api = {
     json<{ items: TocItem[] }>(`/books/${encodeURIComponent(bookId)}/toc`, undefined, signal),
   pageImage: async (bookId: string, page: number, signal?: AbortSignal) =>
     (await send(`/books/${encodeURIComponent(bookId)}/pages/${page}/pdf-page`, {}, signal)).blob(),
-  cachedExplanation: async (bookId: string, page: number, mode: Mode, style: Style | null, signal?: AbortSignal) => {
-    const params = style ? `?style=${style}` : "";
+  cachedExplanation: async (bookId: string, page: number, mode: Mode, style: Style | null, language: Lang, signal?: AbortSignal) => {
+    const params = `?language=${language}${style ? `&style=${style}` : ""}`;
     return json<TutorOut | null>(`/books/${encodeURIComponent(bookId)}/pages/${page}/explanations/${mode}${params}`, undefined, signal);
   },
   explain: (
-    body: { book_id: string; page_num: number; mode: Mode; force_refresh: boolean; style_hint: Style | null; local_only: boolean },
+    body: { book_id: string; page_num: number; mode: Mode; force_refresh: boolean; style_hint: Style | null; local_only: boolean; language: Lang },
     signal?: AbortSignal,
   ) => json<TutorOut>("/tutor/explain", { method: "POST", body: JSON.stringify(body) }, signal),
-  ask: (body: { book_id: string; page_num: number; question: string; local_only: boolean }, signal?: AbortSignal) =>
+  ask: (body: { book_id: string; page_num: number; question: string; local_only: boolean; language: Lang }, signal?: AbortSignal) =>
     json<AskOut>("/tutor/ask", { method: "POST", body: JSON.stringify(body) }, signal),
   qa: (bookId: string, page: number, signal?: AbortSignal) =>
     json<QaItem[]>(`/books/${encodeURIComponent(bookId)}/pages/${page}/qa`, undefined, signal),
@@ -103,7 +104,7 @@ export const api = {
     signal?: AbortSignal,
   ) => json<SearchOut>("/search", { method: "POST", body: JSON.stringify(body) }, signal),
   compare: (
-    body: { query: string; items: { book_id: string; page_num: number }[]; local_only: boolean },
+    body: { query: string; items: { book_id: string; page_num: number }[]; local_only: boolean; language: Lang },
     signal?: AbortSignal,
   ) => json<TutorOut>("/tutor/compare", { method: "POST", body: JSON.stringify(body) }, signal),
   bookmarks: (bookId?: string, signal?: AbortSignal) =>
@@ -114,6 +115,13 @@ export const api = {
   saveLesson: (id: string, changes: LessonChanges) =>
     json<LessonDetail>(`/learning/lessons/${encodeURIComponent(id)}/state`, { method: "PUT", body: JSON.stringify(changes) }),
   report: (signal?: AbortSignal) => json<{ text: string }>("/learning/report", undefined, signal),
+  voiceStatus: (signal?: AbortSignal) => json<{ installed: boolean }>("/voice", undefined, signal),
+  transcribe: (audio: Blob, model: VoiceModel, language: VoiceLanguage) =>
+    json<{ text: string }>(`/voice/transcribe?model=${model}&language=${language}`, {
+      method: "POST",
+      body: audio,
+      headers: { "Content-Type": audio.type || "application/octet-stream" },
+    }),
   prefs: () => json<Prefs>("/prefs"),
   savePrefs: (prefs: Prefs) => json<Prefs>("/prefs", { method: "PUT", body: JSON.stringify(prefs) }),
   resetPrefs: () => json<Prefs>("/prefs", { method: "DELETE" }),
@@ -121,10 +129,10 @@ export const api = {
 
 export function errorText(error: unknown): string {
   if (error instanceof ApiError) {
-    if (error.status === 0) return "Нет связи с API. Запустите сервер: python -m uvicorn akb.api:app";
+    if (error.status === 0) return tr("Нет связи с API. Запустите сервер: python -m uvicorn akb.api:app");
     if (error.details.length) return `${error.message}: ${error.details.join("; ")}`;
-    if (error.status === 401) return "Сервер просит токен. Введите его в настройках, раздел «Подключение».";
+    if (error.status === 401) return tr("Сервер просит токен. Введите его в настройках, раздел «Подключение».");
     return error.message;
   }
-  return "Неизвестная ошибка";
+  return tr("Неизвестная ошибка");
 }

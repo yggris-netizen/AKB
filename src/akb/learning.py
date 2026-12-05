@@ -1,6 +1,6 @@
 """Прогресс обучения: файл data/learning/progress.json и расчёты по нему.
 
-Общий код для страницы Streamlit (ui/learn_core.py) и веб-API (api_v1.py).
+Используется веб-API (api_v1.py).
 Основная база здесь не используется.
 """
 from __future__ import annotations

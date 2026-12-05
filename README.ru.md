@@ -25,7 +25,7 @@
 ```bash
 git clone https://github.com/yggris-netizen/AKB.git && cd AKB
 python -m venv .venv && .venv\Scripts\activate
-pip install -e ".[dev,tools,ui,ocr]"
+pip install -e ".[dev,tools,ocr]"
 cd web && npm ci && npm run build && cd ..
 demo.cmd                            # или: python scripts/run_demo.py
 ```
@@ -44,7 +44,9 @@ demo.cmd                            # или: python scripts/run_demo.py
   Gemini, затем Groq, затем локальная Ollama.
 - **Учебный контур**: уроки со ссылками на страницы книг, прогресс чтения,
   вопросы для самопроверки с оценками, практика, учёт времени, отчёт.
-  Прогресс хранится в одном JSON-файле, общем для веб-интерфейса и Streamlit.
+  Прогресс хранится в одном JSON-файле.
+- **Веб-интерфейс на русском или английском**, голосовые ответы с распознаванием
+  на этом компьютере (faster-whisper, extra `voice`).
 - **Интервальное повторение** из командной строки.
 
 ## Архитектура
@@ -75,8 +77,8 @@ python -m akb backup
 ## Разработка
 
 ```bash
-pip install -e ".[dev,tools,ui,ocr]"
-python -m pytest -q             # 188 тестов
+pip install -e ".[dev,tools,ocr]"
+python -m pytest -q             # 190 тестов
 cd web && npm run build
 ```
 
@@ -84,8 +86,9 @@ CI запускает оба шага (Python 3.11 и 3.12, Node 22).
 
 ## Состояние
 
-Работает: загрузка, поиск, читалка, репетитор, уроки и прогресс, демо.
-Черновик: граф знаний. Не сделано: английский интерфейс, голосовые ответы в вебе.
+Работает: загрузка, поиск, читалка, репетитор, уроки и прогресс, голосовые ответы,
+интерфейс на русском и английском, демо.
+Черновик: граф знаний.
 
 ## Авторские права
 

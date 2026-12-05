@@ -51,9 +51,27 @@ STYLES = {
 }
 
 
-def prompt_version(style: str | None = None) -> str:
-    """Версия промпта для кэша; стиль входит в неё, схема базы не меняется."""
-    return f"{PROMPT_VERSION}:{style}" if style in STYLES else PROMPT_VERSION
+# Для английского интерфейса меняются только язык ответа и пометка внешних сведений.
+SYSTEM_EN = SYSTEM.replace(
+    "1. Отвечай по-русски. Английский термин при первом упоминании давай в скобках.",
+    "1. Отвечай только по-английски (answer in English), включая заголовки разделов.",
+).replace("«Вне книги:»", "«Outside the book:»")
+
+
+def system_prompt(language: str = "ru") -> str:
+    return SYSTEM_EN if language == "en" else SYSTEM
+
+
+def _reply_in(language: str) -> str:
+    return "\n\nWrite the whole answer in English." if language == "en" else ""
+
+
+def prompt_version(style: str | None = None, language: str = "ru") -> str:
+    """Версия промпта для кэша; стиль и язык входят в неё, схема базы не меняется."""
+    style = style if style in STYLES else ""
+    if language == "en":
+        return f"{PROMPT_VERSION}:{style}:en"
+    return f"{PROMPT_VERSION}:{style}" if style else PROMPT_VERSION
 
 
 class TutorError(Exception):
@@ -130,27 +148,29 @@ class TutorService:
         return bundle
 
     def cached(self, book_id: str, page_num: int, mode: str,
-               style: str | None = None) -> Explanation | None:
-        row = self.storage.get_explanation(book_id, page_num, mode, prompt_version(style))
+               style: str | None = None, language: str = "ru") -> Explanation | None:
+        row = self.storage.get_explanation(book_id, page_num, mode,
+                                           prompt_version(style, language))
         if row is None:
             return None
         return Explanation(row["content_md"], row["provider"], row["model_name"], True,
                            row["updated_at"])
 
     def explain(self, book_id: str, page_num: int, mode: str, force_refresh: bool = False,
-                local_only: bool = False, style: str | None = None) -> Explanation:
+                local_only: bool = False, style: str | None = None,
+                language: str = "ru") -> Explanation:
         if mode not in MODES:
             raise ValueError(f"Неизвестный режим: {mode}")
         if not force_refresh:
-            saved = self.cached(book_id, page_num, mode, style)
+            saved = self.cached(book_id, page_num, mode, style, language)
             if saved:
                 return saved
         bundle = self._page(book_id, page_num)
         result = self.llm.generate(
-            SYSTEM, f"{page_context(bundle)}\n\nЗАДАНИЕ: {TASKS[mode]}"
-            + (f" {STYLES[style]}" if style in STYLES else ""),
+            system_prompt(language), f"{page_context(bundle)}\n\nЗАДАНИЕ: {TASKS[mode]}"
+            + (f" {STYLES[style]}" if style in STYLES else "") + _reply_in(language),
             local_only=local_only, clean=clean_answer)
-        self.storage.save_explanation(book_id, page_num, mode, prompt_version(style),
+        self.storage.save_explanation(book_id, page_num, mode, prompt_version(style, language),
                                       result.provider, result.model_name, result.content)
         return Explanation(result.content, result.provider, result.model_name, False,
                            skipped=result.skipped)
@@ -164,7 +184,7 @@ class TutorService:
         return [h for h in found if h.page_num != page_num][:2]
 
     def ask_on_page(self, book_id: str, page_num: int, question: str,
-                    local_only: bool = False) -> Explanation:
+                    local_only: bool = False, language: str = "ru") -> Explanation:
         question = (question or "").strip()
         if not question:
             raise TutorError("Напишите вопрос.")
@@ -174,20 +194,20 @@ class TutorService:
             f"\n\n<КНИГА та же книга, страница={h.page_num}>\n"
             f"{_cut(h.text or h.snippet, MAX_EXTRA_CHARS)}\n</КНИГА>" for h in extra)
         result = self.llm.generate(
-            SYSTEM,
+            system_prompt(language),
             f"{context}\n\nВОПРОС УЧЕНИКА: {question}\n\nОтветь по тексту. Сначала используй "
-            "открытую страницу; если берёшь из другой, назови её номер.",
+            "открытую страницу; если берёшь из другой, назови её номер." + _reply_in(language),
             local_only=local_only, clean=clean_answer)
         pages = (page_num, *(h.page_num for h in extra))
-        answer = result.content + "\n\n*Модели переданы страницы: " + \
-            ", ".join(map(str, pages)) + ".*"
+        label = "Pages given to the model" if language == "en" else "Модели переданы страницы"
+        answer = f"{result.content}\n\n*{label}: {', '.join(map(str, pages))}.*"
         self.storage.add_qa(book_id, page_num, question, answer,
                             result.provider, result.model_name)
         return Explanation(answer, result.provider, result.model_name, False,
                            skipped=result.skipped, pages=pages)
 
     def compare_sources(self, query: str, hits: list[SearchHit],
-                        local_only: bool = False) -> Explanation:
+                        local_only: bool = False, language: str = "ru") -> Explanation:
         """Сравнивает до трёх фрагментов; сначала по одному из разных книг."""
         usable = [h for h in hits if not h.is_toc_or_index]
         chosen, books = [], set()
@@ -204,12 +224,14 @@ class TutorService:
             f"{_cut(h.text or h.snippet, 2000)}\n</КНИГА>"
             for i, h in enumerate(chosen, 1))
         result = self.llm.generate(
-            SYSTEM,
+            system_prompt(language),
             f"{context}\n\nТЕМА: {query}\n\nСравни фрагменты: что общего, чем различаются "
-            "объяснения, какой понятнее начинающему и почему. Ссылайся на номера [1], [2], [3].",
+            "объяснения, какой понятнее начинающему и почему. Ссылайся на номера [1], [2], [3]."
+            + _reply_in(language),
             local_only=local_only, clean=clean_answer)
-        sources = "\n".join(f"- [{i}] {h.book_title}, стр. {h.page_num}"
+        title, page = ("Fragments", "p.") if language == "en" else ("Фрагменты", "стр.")
+        sources = "\n".join(f"- [{i}] {h.book_title}, {page} {h.page_num}"
                             for i, h in enumerate(chosen, 1))
-        return Explanation(f"{result.content}\n\n**Фрагменты:**\n{sources}", result.provider,
+        return Explanation(f"{result.content}\n\n**{title}:**\n{sources}", result.provider,
                            result.model_name, False, skipped=result.skipped,
                            pages=tuple(h.page_num for h in chosen))

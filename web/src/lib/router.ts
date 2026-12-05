@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 export type Route =
   | { name: "library" }
-  | { name: "reader"; bookId: string; page: number }
+  | { name: "reader"; bookId: string; page: number; lessonId: string | null }
   | { name: "search"; q: string }
   | { name: "bookmarks" }
   | { name: "learning" }
@@ -21,6 +21,7 @@ export function parse(hash: string): Route {
       name: "reader",
       bookId: decodeURIComponent(parts[1]),
       page: Number.isInteger(page) && page >= 1 ? page : 1,
+      lessonId: new URLSearchParams(query).get("lesson"),
     };
   }
   return { name: "library" };
@@ -30,8 +31,9 @@ export const searchHref = (q = "") => (q ? `#/search?q=${encodeURIComponent(q)}`
 
 export const lessonHref = (id: string) => `#/learning/${encodeURIComponent(id)}`;
 
-export const readerHref = (bookId: string, page = 1) =>
-  `#/reader/${encodeURIComponent(bookId)}/${page}`;
+// lessonId: страница открыта из урока, читалка показывает отметки этого урока.
+export const readerHref = (bookId: string, page = 1, lessonId: string | null = null) =>
+  `#/reader/${encodeURIComponent(bookId)}/${page}${lessonId ? `?lesson=${encodeURIComponent(lessonId)}` : ""}`;
 
 export function useRoute(): Route {
   const [route, setRoute] = useState<Route>(() => parse(window.location.hash));

@@ -26,7 +26,7 @@ real data.
 ```bash
 git clone https://github.com/yggris-netizen/AKB.git && cd AKB
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -e ".[dev,tools,ui,ocr]"
+pip install -e ".[dev,tools,ocr]"
 cd web && npm ci && npm run build && cd ..
 python scripts/run_demo.py          # Windows: demo.cmd
 ```
@@ -46,8 +46,9 @@ full-text only, which is enough for the demo.
   Gemini, then an OpenAI-compatible service (Groq), then local Ollama.
 - **Learning loop**: a programme of lessons linked to book pages, reading
   progress, self-check questions with grades, practice and time tracking, a
-  progress report. Progress is a single JSON file shared by the web UI and the
-  Streamlit page.
+  progress report. Progress is a single JSON file.
+- **Web UI in Russian or English**, with voice answers recognized locally
+  (faster-whisper, install the `voice` extra).
 - **Spaced review** from the command line.
 
 ## Architecture
@@ -64,7 +65,6 @@ flowchart LR
     T --> API
     L[(progress.json)] <--> API
     API --> W[React + Vite web UI]
-    L <--> ST[Streamlit page]
 ```
 
 Design decisions worth knowing:
@@ -100,8 +100,8 @@ does, or run `npm run dev` in `web/` for development.
 ## Development
 
 ```bash
-pip install -e ".[dev,tools,ui,ocr]"
-python -m pytest -q             # 188 tests
+pip install -e ".[dev,tools,ocr]"
+python -m pytest -q             # 190 tests
 cd web && npm run build         # type check and bundle
 ```
 
@@ -112,9 +112,9 @@ Vite 7, TypeScript, Tailwind 4, Radix, KaTeX.
 
 ## Status
 
-Working: ingestion, search, reader, tutor, lessons and progress, demo mode.
-Draft: the knowledge graph. Not done: an English UI, voice answers in the web
-app.
+Working: ingestion, search, reader, tutor, lessons and progress, voice answers,
+Russian and English interface, demo mode.
+Draft: the knowledge graph.
 
 ## Copyright note
 

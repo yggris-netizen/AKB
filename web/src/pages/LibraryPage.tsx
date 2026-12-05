@@ -5,6 +5,7 @@ import { Segmented } from "../components/ui/controls";
 import { api, errorText } from "../lib/api";
 import { books as booksWord } from "../lib/format";
 import type { BookList } from "../lib/types";
+import { usePrefs, useT } from "../lib/prefs";
 
 const PAGE = 48;
 
@@ -18,6 +19,8 @@ function useDebounced<T>(value: T, ms: number): T {
 }
 
 export function LibraryPage() {
+  const t = useT();
+  const lang = usePrefs().prefs.ui_language;
   const [q, setQ] = useState("");
   const [language, setLanguage] = useState("");
   const [excludeDefects, setExcludeDefects] = useState(false);
@@ -50,42 +53,42 @@ export function LibraryPage() {
   return (
     <div className="mx-auto w-full max-w-[96rem] px-5 pb-16 sm:px-8">
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 pt-8 pb-5">
-        <h1 className="font-serif text-[clamp(1.75rem,3vw,2.5rem)] leading-tight font-semibold">Библиотека</h1>
-        {data && <p className="text-sm text-muted">{booksWord(data.total)}</p>}
+        <h1 className="font-serif text-[clamp(1.75rem,3vw,2.5rem)] leading-tight font-semibold">{t("Библиотека")}</h1>
+        {data && <p className="text-sm text-muted">{booksWord(data.total, lang)}</p>}
       </div>
 
       <form role="search" className="mb-8 flex flex-wrap items-center gap-3" onSubmit={(e) => e.preventDefault()}>
         <label className="relative min-w-[14rem] flex-1 sm:max-w-md">
-          <span className="sr-only">Поиск по названию, автору или номеру</span>
+          <span className="sr-only">{t("Поиск по названию, автору или номеру")}</span>
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden />
-          <input className="field pl-9" type="search" placeholder="Название или автор" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input className="field pl-9" type="search" placeholder={t("Название или автор")} value={q} onChange={(e) => setQ(e.target.value)} />
         </label>
         <Segmented
-          label="Язык книги"
+          label={t("Язык книги")}
           value={language}
           onChange={setLanguage}
           options={[
-            { value: "", label: "Все" },
-            { value: "ru", label: "Русский" },
+            { value: "", label: t("Все") },
+            { value: "ru", label: t("Русский") },
             { value: "en", label: "English" },
           ]}
         />
         <label className="flex cursor-pointer items-center gap-2 text-sm">
           <input type="checkbox" className="size-4 accent-[var(--accent)]" checked={excludeDefects} onChange={(e) => setExcludeDefects(e.target.checked)} />
-          Без дефектов текста
+          {t("Без дефектов текста")}
         </label>
       </form>
 
       {error && (
         <div role="alert" className="max-w-xl rounded-lg border border-line bg-surface p-4 text-sm">
-          <p className="font-medium">Каталог не загрузился</p>
+          <p className="font-medium">{t("Каталог не загрузился")}</p>
           <p className="mt-1 text-muted">{error}</p>
         </div>
       )}
 
       {data && data.items.length === 0 && !error && (
         <p className="max-w-md text-muted">
-          Ничего не найдено. Измените запрос или уберите фильтры.
+          {t("Ничего не найдено. Измените запрос или уберите фильтры.")}
         </p>
       )}
 
@@ -100,7 +103,7 @@ export function LibraryPage() {
       {data && data.total > data.items.length && (
         <div className="mt-12 flex justify-center">
           <button type="button" className="btn" onClick={() => setLimit(limit + PAGE)}>
-            Показать ещё ({data.total - data.items.length})
+            {t("Показать ещё ({count})", { count: data.total - data.items.length })}
           </button>
         </div>
       )}

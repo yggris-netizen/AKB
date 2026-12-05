@@ -31,7 +31,7 @@ export default function App() {
     <PrefsProvider>
       <AppShell active={route.name === "lesson" ? "learning" : route.name} onOpenSettings={() => setSettingsOpen(true)} onOpenPalette={() => setPaletteOpen(true)}>
         {route.name === "library" && <LibraryPage />}
-        {route.name === "reader" && <ReaderPage key={route.bookId} bookId={route.bookId} page={route.page} />}
+        {route.name === "reader" && <ReaderPage key={route.bookId} bookId={route.bookId} page={route.page} lessonId={route.lessonId} />}
         {route.name === "search" && <SearchPage initialQuery={route.q} />}
         {route.name === "bookmarks" && <BookmarksPage />}
         {route.name === "learning" && <LearningPage />}

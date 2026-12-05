@@ -1,3 +1,5 @@
+import type { Lang } from "./i18n";
+
 export function plural(n: number, one: string, few: string, many: string): string {
   const m10 = n % 10;
   const m100 = n % 100;
@@ -6,5 +8,6 @@ export function plural(n: number, one: string, few: string, many: string): strin
   return `${n} ${many}`;
 }
 
-export const books = (n: number) => plural(n, "книга", "книги", "книг");
+export const books = (n: number, lang: Lang) =>
+  lang === "en" ? `${n} ${n === 1 ? "book" : "books"}` : plural(n, "книга", "книги", "книг");
 export const langName = (code: string) => ({ ru: "Русский", en: "English" })[code] ?? code;

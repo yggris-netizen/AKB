@@ -3,8 +3,10 @@ import { api, errorText } from "../lib/api";
 import { LessonProgress } from "../components/LessonProgress";
 import { lessonHref, readerHref } from "../lib/router";
 import type { Lesson, Overview } from "../lib/types";
+import { useT } from "../lib/prefs";
 
 function LessonRow({ lesson }: { lesson: Lesson }) {
+  const t = useT();
   const p = lesson.progress;
   return (
     <li className="border-t border-line py-5 first:border-t-0">
@@ -12,7 +14,7 @@ function LessonRow({ lesson }: { lesson: Lesson }) {
         <h3 className="font-serif text-lg font-semibold">
           <a href={lessonHref(lesson.id)} className="hover:underline">{lesson.title}</a>
         </h3>
-        <p className="text-sm text-muted">{lesson.hours > 0 ? `${lesson.hours} ч` : "без часов"}</p>
+        <p className="text-sm text-muted">{lesson.hours > 0 ? t("{hours} ч", { hours: lesson.hours }) : t("без часов")}</p>
       </div>
 
       {p ? (
@@ -20,21 +22,21 @@ function LessonRow({ lesson }: { lesson: Lesson }) {
           <LessonProgress progress={p} />
         </div>
       ) : (
-        <p className="mt-1 text-sm text-muted">Пока не начат.</p>
+        <p className="mt-1 text-sm text-muted">{t("Пока не начат.")}</p>
       )}
 
       <ul className="mt-3 flex flex-wrap gap-2">
         <li>
-          <a className="btn btn-primary" href={lessonHref(lesson.id)}>{p ? "Продолжить урок" : "Начать урок"}</a>
+          <a className="btn btn-primary" href={lessonHref(lesson.id)}>{p ? t("Продолжить урок") : t("Начать урок")}</a>
         </li>
         {lesson.readings.map((r) => {
-          const label = `${r.book_name}, с. ${r.page_from}–${r.page_to}${r.kind === "основное" ? "" : " (дополнительно)"}`;
+          const label = t("{book}, с. {from}–{to}", { book: r.book_name, from: r.page_from, to: r.page_to }) + (r.kind === "основное" ? "" : t(" (дополнительно)"));
           return (
             <li key={`${r.book_code}${r.page_from}`}>
               {r.book_id ? (
-                <a className="btn" href={readerHref(r.book_id, r.page_from)}>{label}</a>
+                <a className="btn" href={readerHref(r.book_id, r.page_from, lesson.id)}>{label}</a>
               ) : (
-                <span className="btn cursor-not-allowed opacity-60" title="Книги нет в базе">{label}</span>
+                <span className="btn cursor-not-allowed opacity-60" title={t("Книги нет в базе")}>{label}</span>
               )}
             </li>
           );
@@ -42,7 +44,7 @@ function LessonRow({ lesson }: { lesson: Lesson }) {
       </ul>
       {lesson.practice && (
         <details className="mt-3 max-w-prose text-sm">
-          <summary className="cursor-pointer text-muted">Практика</summary>
+          <summary className="cursor-pointer text-muted">{t("Практика")}</summary>
           <p className="mt-1">{lesson.practice}</p>
         </details>
       )}
@@ -51,6 +53,7 @@ function LessonRow({ lesson }: { lesson: Lesson }) {
 }
 
 export function LearningPage() {
+  const t = useT();
   const [data, setData] = useState<Overview | null>(null);
   const [error, setError] = useState("");
 
@@ -67,17 +70,17 @@ export function LearningPage() {
 
   return (
     <div className="mx-auto w-full max-w-4xl px-5 pb-16 sm:px-8">
-      <h1 className="pt-8 font-serif text-[clamp(1.75rem,3vw,2.5rem)] leading-tight font-semibold">Программа обучения</h1>
+      <h1 className="pt-8 font-serif text-[clamp(1.75rem,3vw,2.5rem)] leading-tight font-semibold">{t("Программа обучения")}</h1>
       <p className="mt-2 mb-6 max-w-prose text-sm text-muted">
-        Откройте урок: там отметки страниц, ответы, самооценка, практика и часы. Прогресс общий со страницей обучения (learn.cmd); голосовые ответы пока только там.
+        {t("Откройте урок: там отметки страниц, ответы, самооценка, практика и часы.")}
       </p>
       {error && (
         <div role="alert" className="max-w-xl rounded-lg border border-line bg-surface p-4 text-sm">
-          <p className="font-medium">Программа не загрузилась</p>
+          <p className="font-medium">{t("Программа не загрузилась")}</p>
           <p className="mt-1 text-muted">{error}</p>
         </div>
       )}
-      {data && !data.has_program && <p className="max-w-md text-muted">Файл программы learning/program.json не найден.</p>}
+      {data && !data.has_program && <p className="max-w-md text-muted">{t("Файл программы learning/program.json не найден.")}</p>}
       {[...groups].map(([group, lessons]) => (
         <section key={group} className="mb-8">
           <h2 className="mb-1 font-serif text-xl font-semibold">{group}</h2>

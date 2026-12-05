@@ -25,8 +25,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["pytest>=8.0.0"]
 tools = ["pandas>=2.2.0", "pypdfium2>=4.25.0"]
-ui = ["streamlit>=1.30.0"]
-voice = ["faster-whisper>=1.2"]
+voice = ["faster-whisper>=1.2", "av<19"]  # av 19 несовместим с faster-whisper 1.2.1
 ocr = ["img2pdf>=0.5", "pillow>=10"]
 
 [tool.setuptools.packages.find]

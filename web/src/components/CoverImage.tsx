@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
+import { useT } from "../lib/prefs";
 
 // Первая обложка строится из PDF, поэтому запросы идут по три, а не все сразу.
 const LIMIT = 3;
@@ -21,6 +22,7 @@ function release(): void {
 }
 
 export function CoverImage({ bookId, title }: { bookId: string; title: string }) {
+  const t = useT();
   const box = useRef<HTMLDivElement>(null);
   const [src, setSrc] = useState<string | null>(urls.get(bookId) ?? null);
   const [failed, setFailed] = useState(false);
@@ -57,7 +59,7 @@ export function CoverImage({ bookId, title }: { bookId: string; title: string })
   return (
     <div ref={box} className="size-full">
       {src ? (
-        <img src={src} alt={`Обложка: ${title}`} loading="lazy" />
+        <img src={src} alt={t("Обложка: {title}", { title })} loading="lazy" />
       ) : (
         <div className="flex size-full items-end p-4 pl-5">
           <span className="line-clamp-4 font-serif text-sm leading-snug text-muted">

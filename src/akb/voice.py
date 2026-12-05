@@ -30,7 +30,7 @@ def load_model(name: str, root: str):
         return WhisperModel(name, **options)
 
 
-def transcribe(audio: bytes, name: str, root: str, language: str = "ru",
+def transcribe(audio: bytes, name: str, root: str, language: str | None = "ru",
                loader=load_model) -> str:
     if not audio:
         return ""

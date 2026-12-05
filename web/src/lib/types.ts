@@ -18,7 +18,13 @@ export interface Prefs {
   default_style: Style | null;
   show_provider: boolean;
   local_only: boolean;
+  voice_model: VoiceModel;
+  voice_language: VoiceLanguage;
+  ui_language: "ru" | "en";
 }
+
+export type VoiceModel = "base" | "small" | "medium";
+export type VoiceLanguage = "ru" | "en" | "auto";
 
 export interface Book {
   book_id: string;
