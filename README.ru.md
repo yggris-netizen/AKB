@@ -1,11 +1,19 @@
 # AKB: AI Knowledge Base
 
 [![CI](https://github.com/yggris-netizen/AKB/actions/workflows/ci.yml/badge.svg)](https://github.com/yggris-netizen/AKB/actions/workflows/ci.yml)
+[![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-3776AB?logo=python&logoColor=white)](pyproject.toml)
+[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=111111)](web/package.json)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 Локальная учебная библиотека. Загрузите свои PDF, а затем читайте, ищите,
 задавайте вопросы и проходите программу обучения с отслеживанием прогресса.
 Всё работает на вашем компьютере; облачные LLM необязательны и нужны только
 репетитору.
+
+**Сценарии:** OCR PDF, локальная база знаний, гибридный полнотекстовый и
+векторный поиск, RAG-ответы, чтение с привязкой к страницам, прогресс обучения
+и ИИ-репетитор. Построен на FastAPI, SQLite FTS5, ChromaDB, Ollama, PyMuPDF,
+React и TypeScript.
 
 *English version: [README.md](README.md)*
 

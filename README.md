@@ -1,10 +1,17 @@
 # AKB: AI Knowledge Base
 
 [![CI](https://github.com/yggris-netizen/AKB/actions/workflows/ci.yml/badge.svg)](https://github.com/yggris-netizen/AKB/actions/workflows/ci.yml)
+[![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-3776AB?logo=python&logoColor=white)](pyproject.toml)
+[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=111111)](web/package.json)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 A local-first study library. Drop in your PDFs, then read, search, ask
 questions and follow a learning programme with progress tracking. Everything
 runs on your machine; cloud LLMs are optional and used only by the tutor.
+
+**Use cases:** PDF OCR, local knowledge base, hybrid full-text and vector
+search, RAG answers, page-aware reading, learning progress and AI tutoring.
+Built with FastAPI, SQLite FTS5, ChromaDB, Ollama, PyMuPDF, React and TypeScript.
 
 *Русская версия: [README.ru.md](README.ru.md)*
 
