@@ -120,9 +120,12 @@ answers, English and Russian interface, demo mode.
 
 Known limits:
 
-- OCR uses RapidOCR with its default models, which do not recognise Cyrillic
-  reliably (output turns into Latin look-alikes). The quality gate flags such
-  text; for Russian scans a Cyrillic recognition model is still to be added.
+- OCR uses RapidOCR. Its default models do not recognise Cyrillic reliably
+  (output turns into Latin look-alikes), and the quality gate flags such text.
+  For Russian scans run `python scripts/fetch_ocr_models.py` once: it downloads a
+  PP-OCRv5 Eastern Slavic recognition model into `data/models/ocr`, and the
+  extractor picks it up automatically (about 12 s per page; check the model
+  licence on the source page).
 - The knowledge graph is a draft.
 
 ## Copyright note

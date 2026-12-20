@@ -64,8 +64,29 @@ def _extract_text_fast(pdf_path: Path) -> tuple[str, dict]:
     }
     return md_text, report
 
+def _ocr_kwargs() -> dict:
+    """Optional Cyrillic-capable RapidOCR models (see scripts/fetch_ocr_models.py).
+
+    Looks for rec.onnx and dict.txt (and optionally det.onnx) in AKB_OCR_MODELS_DIR,
+    default data/models/ocr; AKB_OCR_REC_MODEL, AKB_OCR_REC_KEYS, AKB_OCR_DET_MODEL override single files.
+    Without them RapidOCR uses its default models, which misread Cyrillic as Latin look-alikes.
+    """
+    import os as _os
+
+    folder = Path(_os.getenv("AKB_OCR_MODELS_DIR") or Path(__file__).resolve().parents[2] / "data" / "models" / "ocr")
+    rec = Path(_os.getenv("AKB_OCR_REC_MODEL") or folder / "rec.onnx")
+    keys = Path(_os.getenv("AKB_OCR_REC_KEYS") or folder / "dict.txt")
+    det = Path(_os.getenv("AKB_OCR_DET_MODEL") or folder / "det.onnx")
+    if not (rec.is_file() and keys.is_file()):
+        return {}
+    kwargs = {"rec_model_path": str(rec), "rec_keys_path": str(keys)}
+    if det.is_file():
+        kwargs["det_model_path"] = str(det)
+    return kwargs
+
+
 def _extract_text_ocr(pdf_path: Path) -> tuple[str, dict]:
-    ocr = RapidOCR()
+    ocr = RapidOCR(**_ocr_kwargs())
     doc = pymupdf.open(str(pdf_path))
     pages_total = doc.page_count
     pages_md = []
