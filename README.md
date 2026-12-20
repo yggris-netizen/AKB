@@ -45,6 +45,9 @@ English and Russian in the settings.
   intake, deduplication by content hash, quality scoring, text-or-OCR decision,
   OCR, metadata, table of contents, selection, packaging. The source file is
   never modified and every stage can be re-run.
+- **OCR for scans**, including Russian: an Eastern Slavic PP-OCRv5 model is fetched
+  with one command (`python scripts/fetch_ocr_models.py`) and picked up
+  automatically; the quality gate keeps misread text out of the index.
 - **Add books** from one screen: upload or pick a PDF, review the result, load
   it into the library. Loading shows real progress (stages, percent, elapsed
   and remaining time, a log) and takes a verified backup first.
@@ -116,16 +119,13 @@ Vite 7, TypeScript, Tailwind 4, Radix, KaTeX.
 ## Status and known limits
 
 Working: pdfflow, ingestion, search, reader, tutor, lessons and progress, voice
-answers, English and Russian interface, demo mode.
+answers, OCR for scans, English and Russian interface, demo mode.
 
 Known limits:
 
-- OCR uses RapidOCR. Its default models do not recognise Cyrillic reliably
-  (output turns into Latin look-alikes), and the quality gate flags such text.
-  For Russian scans run `python scripts/fetch_ocr_models.py` once: it downloads a
-  PP-OCRv5 Eastern Slavic recognition model into `data/models/ocr`, and the
-  extractor picks it up automatically (about 12 s per page; check the model
-  licence on the source page).
+- OCR of scanned books is slower than text extraction (about 12 s per page with
+  the Cyrillic model). The model is downloaded once; check its licence on the
+  source page.
 - The knowledge graph is a draft.
 
 ## Copyright note
