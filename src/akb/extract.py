@@ -11,6 +11,22 @@ MIN_TEXT_PER_PAGE = 50
 OCR_DPI = 300
 GARBAGE_RANGES = [(0x0200, 0x02FF), (0x0300, 0x036F), (0x2000, 0x206F), (0xFFFD, 0xFFFD)]
 
+import re as _re_mixed
+
+# Latin/Cyrillic lookalike junk from OCR (e.g. "HeMpOHHble"): share of words mixing both alphabets.
+MIXED_WORD_RATIO_THRESHOLD = 0.05
+_MIXED_WORD_RE = _re_mixed.compile(r"[A-Za-z\u0400-\u04FF]{3,}")
+_CYR_RE = _re_mixed.compile(r"[\u0400-\u04FF]")
+_LAT_RE = _re_mixed.compile(r"[A-Za-z]")
+
+
+def _mixed_word_ratio(text: str) -> float:
+    words = _MIXED_WORD_RE.findall(text)
+    if not words:
+        return 0.0
+    mixed = sum(1 for w in words if _CYR_RE.search(w) and _LAT_RE.search(w))
+    return mixed / len(words)
+
 def make_book_id(pdf_path: Path) -> str:
     return f"{pdf_path.stem}_{hashlib.sha256(pdf_path.read_bytes()).hexdigest()[:12]}"
 
@@ -24,8 +40,9 @@ def _assess_quality(text: str, pages_total: int) -> dict:
     total = len(text)
     garbage = sum(1 for ch in text if _is_garbage_char(ch))
     ratio = garbage / total if total > 0 else 1.0
-    is_clean = ratio < GARBAGE_RATIO_THRESHOLD and total > (MIN_TEXT_PER_PAGE * pages_total)
-    return {"total_chars": total, "garbage_chars": garbage, "garbage_ratio": round(ratio, 3), "is_clean": is_clean}
+    mixed_ratio = _mixed_word_ratio(text)
+    is_clean = ratio < GARBAGE_RATIO_THRESHOLD and total > (MIN_TEXT_PER_PAGE * pages_total) and mixed_ratio < MIXED_WORD_RATIO_THRESHOLD
+    return {"total_chars": total, "garbage_chars": garbage, "garbage_ratio": round(ratio, 3), "is_clean": is_clean, "mixed_ratio": round(mixed_ratio, 3)}
 
 def _extract_text_fast(pdf_path: Path) -> tuple[str, dict]:
     doc = pymupdf.open(str(pdf_path))
@@ -97,7 +114,7 @@ def extract_pdf(pdf_path: Path, book_id: Optional[str] = None) -> dict:
         markdown, report = _extract_text_ocr(pdf_path)
         report["fallback_reason"] = "fast_path_garbage" if report["quality"]["total_chars"] > 0 else "fast_path_empty"
 
-    status = "clean" if report["quality"]["is_clean"] else ("ocr" if report["quality"]["total_chars"] > 500 else "low_quality")
+    status = "clean" if report["quality"]["is_clean"] else ("ocr" if report["quality"]["total_chars"] > 500 and report["quality"].get("mixed_ratio", 0.0) < MIXED_WORD_RATIO_THRESHOLD else "low_quality")
     report["status"] = status
 
     markdown_path.write_text(markdown, encoding="utf-8")

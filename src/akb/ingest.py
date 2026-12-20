@@ -226,12 +226,15 @@ def _plan(pdf_path: Path, sha: str) -> dict:
     return {**base, "status": "would_resume", "book_id": row["book_id"]}
 
 
-def ingest_file(pdf_path, *, dry_run: bool = False) -> dict:
+def ingest_file(pdf_path, *, dry_run: bool = False, owner_meta: dict | None = None,
+                on_stage=None) -> dict:
+    """owner_meta: поля, подтверждённые владельцем (шаг 8 pdfflow), модель их не меняет."""
     pdf_path = Path(pdf_path)
     sha = sha256_file(pdf_path)
     if dry_run:
         return _plan(pdf_path, sha)
 
+    notify = on_stage or (lambda name: None)
     stage, job_id, book_id = "lookup", None, None
     base = {"file": pdf_path.name, "sha256": sha}
     with closing(dbm.connect()) as conn:
@@ -255,6 +258,7 @@ def ingest_file(pdf_path, *, dry_run: bool = False) -> dict:
             decision = None if _already_extracted(book_id) else _safe_route(pdf_path, with_facts=True)
 
             stage = "copy"
+            notify(stage)
             lib_pdf = _publish_pdf(pdf_path, book_id, sha)
 
             if decision is not None and decision.route in _UNPROCESSED:
@@ -271,6 +275,7 @@ def ingest_file(pdf_path, *, dry_run: bool = False) -> dict:
 
             stage = "extract"
             _job_update(conn, job_id, stage=stage)
+            notify(stage)
             extracted = _load_or_extract(book_id, lib_pdf)
             paths = {
                 "pdf_path": _rel(lib_pdf),
@@ -280,20 +285,26 @@ def ingest_file(pdf_path, *, dry_run: bool = False) -> dict:
 
             stage = "enrich"
             _job_update(conn, job_id, stage=stage)
-            have_meta = row is not None and not _is_placeholder(row["title"])
+            notify(stage)
+            have_meta = owner_meta is None and row is not None and not _is_placeholder(row["title"])
             meta = None if have_meta else enrich_book(book_id, extracted["markdown"])
 
             stage = "store"
             _job_update(conn, job_id, stage=stage)
+            notify(stage)
             if have_meta:
                 dbm.set_book_state(conn, book_id, "stored", **paths)
             else:
-                m_status, m_reasons = _metadata_status(meta, extracted["markdown"])
+                if owner_meta is None:
+                    m_status, m_reasons = _metadata_status(meta, extracted["markdown"])
+                else:  # от модели остаются только тема, уровень и тип
+                    meta = meta.model_copy(update={**owner_meta, "confidence": 1.0, "needs_review": False})
+                    m_status, m_reasons = "manual_confirmed", []
                 dbm.upsert_book(conn, {
                     **meta.model_dump(),
                     "book_id": book_id, **paths,
                     "status": "stored",
-                    "needs_review": 0 if m_status == "auto_confirmed" else 1,
+                    "needs_review": 0 if m_status in ("auto_confirmed", "manual_confirmed") else 1,
                     "sha256": sha,
                     "metadata_status": m_status,
                 })
@@ -310,6 +321,7 @@ def ingest_file(pdf_path, *, dry_run: bool = False) -> dict:
 
             stage = "index"
             _job_update(conn, job_id, stage=stage)
+            notify(stage)
             expected = dbm.count_chunks(conn, book_id)
             if _chroma_count(book_id) < expected:
                 index_book(book_id, _load_chunks(conn, book_id))

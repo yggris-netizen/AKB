@@ -26,13 +26,16 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from starlette.concurrency import run_in_threadpool
 
-from . import learning, voice
-from .config import BASE_DIR, DATA_DIR, PROGRAM_PATH
+from . import api_acquisition, api_builder, api_golden, api_intake, golden_llm, learning, programs, voice
+from . import quarantine
+from .config import resolve_path as _resolve_path
+from .config import BASE_DIR, DATA_DIR, INBOX_DIR, PROGRAM_PATH
 from .reader_service import BookInfo, PageBundle, ReaderService, SearchHit
 from .tutor.export import page_summary
 from .tutor.llm_cascade import AllProvidersFailed, CascadeLLMClient
-from .tutor.service import MODES, PROMPT_VERSION, STYLES, TutorError, TutorService
+from .tutor.service import MODES, PROMPT_VERSION, TutorError, TutorService
 from .tutor.storage import TutorStorage
+from .usage import DailyBudget, limit_from_env
 
 log = logging.getLogger(__name__)
 
@@ -103,6 +106,52 @@ def get_program_path() -> Path:
 
 def get_voice_root() -> Path:
     return DATA_DIR / "models" / "whisper"
+
+
+def get_acquisition_root() -> Path:
+    return DATA_DIR / "acquisition"
+
+
+def get_pdfflow_dir() -> Path:
+    return _resolve_path(os.getenv("AKB_PDFFLOW_WORK_DIR", str(DATA_DIR / "pdfflow_work")))
+
+
+def get_inbox_dir() -> Path:
+    return INBOX_DIR
+
+
+def get_golden_dir() -> Path:
+    return BASE_DIR / "learning" / "golden"
+
+
+def get_golden_llm(llm: CascadeLLMClient = Depends(get_llm)):
+    return golden_llm.make(llm)
+
+
+def get_program_llm(llm: CascadeLLMClient = Depends(get_llm)):
+    return golden_llm.make(llm, golden_llm.SYSTEM_PROGRAM)
+
+
+def get_budget(cache_root: Path = Depends(get_cache_root)) -> DailyBudget:
+    return DailyBudget(cache_root / "cloud_usage.json", limit_from_env())
+
+
+def get_programs(cache_root: Path = Depends(get_cache_root),
+                 program_path: Path = Depends(get_program_path)) -> programs.ProgramStore:
+    return programs.ProgramStore(cache_root, program_path)
+
+
+def _program_error(error: programs.ProgramError) -> HTTPException:
+    return HTTPException(error.status, str(error))
+
+
+def current_program(program: str | None = Query(None, description="id программы; без него активная"),
+                    store: programs.ProgramStore = Depends(get_programs)) -> programs.ProgramPaths:
+    """Пути выбранной программы: файл программы и её прогресса."""
+    try:
+        return store.resolve(program)[1]
+    except programs.ProgramError as error:
+        raise _program_error(error) from None
 
 
 router = APIRouter(prefix="/api/v1", tags=["v1"], dependencies=[Depends(require_token)])
@@ -800,26 +849,88 @@ def _lesson_out(lesson: dict, books: dict, book_id_of, state: dict | None) -> Le
 def _book_resolver(program: dict, reader: ReaderService):
     """(код книги → (sha, название)), функция «код книги → book_id или None»."""
     books = {code: (value[0], value[1]) for code, value in program.get("books", {}).items()}
+    direct = {code: value[2] for code, value in program.get("books", {}).items()
+              if len(value) > 2 and isinstance(value[2], str) and value[2]}  # черновики по книгам базы
     resolved: dict[str, str | None] = {}
 
     def book_id_of(code: str) -> str | None:
         if code not in resolved:
             sha = books.get(code, ("", ""))[0]
-            resolved[code] = reader.book_id_by_sha(sha) if sha else None
+            if sha:
+                resolved[code] = reader.book_id_by_sha(sha)
+            else:
+                resolved[code] = direct.get(code)
         return resolved[code]
 
     return books, book_id_of
 
 
+class ProgramOut(BaseModel):
+    id: str
+    title: str
+    domain: str
+    level: str
+    status: str
+    created_at: str | None
+    available: bool
+    active: bool
+
+
+class ProgramsOut(BaseModel):
+    active: str
+    items: list[ProgramOut]
+
+
+def _programs_out(store: programs.ProgramStore) -> ProgramsOut:
+    try:
+        active = store.active_id()
+        items = [ProgramOut(**info.as_dict(), active=info.id == active) for info in store.list()]
+    except programs.ProgramError as error:
+        raise _program_error(error) from None
+    return ProgramsOut(active=active, items=items)
+
+
+@router.get("/programs", response_model=ProgramsOut)
+def list_programs(store: programs.ProgramStore = Depends(get_programs)) -> ProgramsOut:
+    """Список программ и активная. Без реестра есть одна программа ai_ml."""
+    return _programs_out(store)
+
+
+@router.delete("/programs/{program_id}", response_model=ProgramsOut)
+def delete_program(program_id: str, request: Request,
+                   store: programs.ProgramStore = Depends(get_programs),
+                   quarantine_dir: Path = Depends(quarantine.get_quarantine_dir)) -> ProgramsOut:
+    """Убирает программу: папка переносится в карантин, файлы не удаляются."""
+    actor = request.client.host if request.client else ""
+    try:
+        store.remove(program_id, lambda folder: quarantine.move(
+            folder, "programs", quarantine_dir, actor=actor, note="программа"))
+    except programs.ProgramError as error:
+        raise _program_error(error) from None
+    except quarantine.QuarantineError as error:
+        raise HTTPException(500, str(error)) from None
+    return _programs_out(store)
+
+
+@router.post("/programs/{program_id}/activate", response_model=ProgramsOut)
+def activate_program(program_id: str,
+                     store: programs.ProgramStore = Depends(get_programs)) -> ProgramsOut:
+    """Делает программу активной (запись в data/learning/programs.json)."""
+    try:
+        store.activate(program_id)
+    except programs.ProgramError as error:
+        raise _program_error(error) from None
+    return _programs_out(store)
+
+
 @router.get("/learning/overview", response_model=OverviewOut)
 def learning_overview(reader: ReaderService = Depends(get_reader),
-                      cache_root: Path = Depends(get_cache_root),
-                      program_path: Path = Depends(get_program_path)) -> OverviewOut:
-    """Только чтение program.json и progress.json."""
-    if not program_path.is_file():
+                      paths: programs.ProgramPaths = Depends(current_program)) -> OverviewOut:
+    """Только чтение program.json и progress.json выбранной программы (?program=, иначе активная)."""
+    if not paths.program.is_file():
         return OverviewOut(version=None, has_program=False, has_progress=False, lessons=[])
-    program = _load_json(program_path, "program.json")
-    progress_path = cache_root / "progress.json"
+    program = _load_json(paths.program, "program.json")
+    progress_path = paths.progress
     has_progress = progress_path.is_file()
     done = _load_json(progress_path, "progress.json").get("lessons", {}) if has_progress else {}
     books, book_id_of = _book_resolver(program, reader)
@@ -896,28 +1007,25 @@ def _lesson_detail(program: dict, lesson: dict, state: dict, reader: ReaderServi
         state=_state_out(state))
 
 
-def _read_progress(cache_root: Path) -> dict:
-    path = cache_root / "progress.json"
+def _read_progress(path: Path) -> dict:
     return _load_json(path, "progress.json") if path.is_file() else {}
 
 
 @router.get("/learning/lessons/{lesson_id}", response_model=LessonDetailOut)
 def lesson_detail(lesson_id: str, reader: ReaderService = Depends(get_reader),
-                  cache_root: Path = Depends(get_cache_root),
-                  program_path: Path = Depends(get_program_path)) -> LessonDetailOut:
+                  paths: programs.ProgramPaths = Depends(current_program)) -> LessonDetailOut:
     """Урок с вопросами, эталонами и сохранённым состоянием. Файлы только читаются."""
-    program, lesson = _lesson_of(program_path, lesson_id)
-    state = _read_progress(cache_root).get("lessons", {}).get(lesson_id, {})
+    program, lesson = _lesson_of(paths.program, lesson_id)
+    state = _read_progress(paths.progress).get("lessons", {}).get(lesson_id, {})
     return _lesson_detail(program, lesson, state, reader)
 
 
 @router.put("/learning/lessons/{lesson_id}/state", response_model=LessonDetailOut)
 def save_lesson_state(lesson_id: str, body: LessonStateIn,
                       reader: ReaderService = Depends(get_reader),
-                      cache_root: Path = Depends(get_cache_root),
-                      program_path: Path = Depends(get_program_path)) -> LessonDetailOut:
-    """Записывает отметки урока в data/learning/progress.json."""
-    program, lesson = _lesson_of(program_path, lesson_id)
+                      paths: programs.ProgramPaths = Depends(current_program)) -> LessonDetailOut:
+    """Записывает отметки урока в прогресс выбранной программы (основная: data/learning/progress.json)."""
+    program, lesson = _lesson_of(paths.program, lesson_id)
     valid_pages = {f"{r['book']}:{n}" for r in lesson.get("readings", [])
                    for n in range(r["from"], r["to"] + 1)}
     valid_questions = {str(i) for i in range(len(lesson.get("questions", [])))}
@@ -931,7 +1039,7 @@ def save_lesson_state(lesson_id: str, body: LessonStateIn,
         raise HTTPException(422, {"message": "Некорректные изменения", "errors": errors})
     try:
         state = learning.apply_changes(
-            cache_root / "progress.json", lesson_id, pages=body.pages, answers=body.answers,
+            paths.progress, lesson_id, pages=body.pages, answers=body.answers,
             grades=body.grades, hours=body.hours, practice_done=body.practice_done, notes=body.notes)
     except ValueError as error:
         raise HTTPException(500, f"progress.json не читается, файл не изменён: {error}") from None
@@ -943,13 +1051,12 @@ class ReportOut(BaseModel):
 
 
 @router.get("/learning/report", response_model=ReportOut)
-def learning_report(cache_root: Path = Depends(get_cache_root),
-                    program_path: Path = Depends(get_program_path)) -> ReportOut:
-    """Отчёт об обучении для вставки в чат."""
-    if not program_path.is_file():
-        raise HTTPException(404, "Файл программы learning/program.json не найден")
-    program = _load_json(program_path, "program.json")
-    progress = _read_progress(cache_root) or {"lessons": {}}
+def learning_report(paths: programs.ProgramPaths = Depends(current_program)) -> ReportOut:
+    """Отчёт об обучении для вставки в чат (выбранная программа)."""
+    if not paths.program.is_file():
+        raise HTTPException(404, "Файл программы не найден")
+    program = _load_json(paths.program, "program.json")
+    progress = _read_progress(paths.progress) or {"lessons": {}}
     progress.setdefault("lessons", {})
     return ReportOut(text=learning.report(program, progress))
 
@@ -963,3 +1070,13 @@ def cached_explanation(book_id: str, page_num: int, mode: Mode, style: Style | N
     known_book(book_id, reader)
     saved = tutor.cached(book_id, page_num, mode, style, language)
     return _tutor_out(saved, mode, style) if saved else None
+
+
+# ---------------------------------------------------------------- ручная загрузка (отдельный модуль)
+
+router.include_router(api_acquisition.build_router(get_reader, get_acquisition_root, get_inbox_dir,
+                                               quarantine.get_quarantine_dir))
+router.include_router(api_golden.build_router(get_reader, get_golden_dir, get_golden_llm, get_budget))
+router.include_router(api_builder.build_router(get_reader, get_program_llm, get_budget, get_programs))
+router.include_router(api_intake.build_router(get_pdfflow_dir, get_reader, api_intake.get_quarantine_dir,
+                                             get_acquisition_root, get_inbox_dir))

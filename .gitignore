@@ -11,3 +11,5 @@ exports/
 *.sqlite3
 *.bak
 demo_data/
+
+audit/

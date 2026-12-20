@@ -52,7 +52,7 @@ export function SearchPage({ initialQuery }: { initialQuery: string }) {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[84rem] px-5 pb-16 sm:px-8">
+    <div className="page pb-16">
       <h1 className="pt-8 pb-5 font-serif text-[clamp(1.75rem,3vw,2.5rem)] leading-tight font-semibold">{t("Поиск по книгам")}</h1>
 
       <form role="search" className="mb-6 flex flex-wrap items-center gap-3" onSubmit={(e) => e.preventDefault()}>
@@ -87,7 +87,7 @@ export function SearchPage({ initialQuery }: { initialQuery: string }) {
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
         <section aria-label={t("Результаты поиска")} aria-busy={loading}>
-          {!query.trim() && <p className="max-w-md text-muted">{t("Введите запрос. Быстрый поиск из любого места: Ctrl+K.")}</p>}
+          {!query.trim() && <p className="max-w-md text-muted">{t("Введите запрос.")}</p>}
           {query.trim() && data && hits.length === 0 && !loading && !error && <p className="max-w-md text-muted">{t("Ничего не найдено. Попробуйте другие слова или уберите фильтры.")}</p>}
           {data && hits.length > 0 && (
             <p className="mb-3 text-sm text-muted">

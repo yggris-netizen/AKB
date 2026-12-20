@@ -1,4 +1,11 @@
-import { EN } from "./en";
+import { EN as BASE } from "./en";
+import { EN_GOLDEN } from "./en_golden";
+import { EN_PROGRAMS } from "./en_programs";
+import { EN_INTAKE } from "./en_intake";
+import { EN_UPLOAD } from "./en_upload";
+
+// Ключ — русская строка; en_programs.ts и en_upload.ts дополняют en.ts.
+const EN = { ...BASE, ...EN_GOLDEN, ...EN_PROGRAMS, ...EN_UPLOAD, ...EN_INTAKE } as const;
 
 export type Lang = "ru" | "en";
 export type Key = keyof typeof EN;

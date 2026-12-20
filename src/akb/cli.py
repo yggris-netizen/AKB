@@ -302,8 +302,17 @@ def cmd_backup(a) -> int:
         print("❌ Копия не прошла проверку")
         return 1
     if a.with_chroma:
-        shutil.copytree(CHROMA_DIR, backups / f"chroma.auto-{stamp}")
+        copy = backups / f"chroma.auto-{stamp}"
+        shutil.copytree(CHROMA_DIR, copy)
         print(f"Chroma: chroma.auto-{stamp}")
+        store = copy / "chroma.sqlite3"
+        if store.exists():
+            with closing(sqlite3.connect(store)) as chk:
+                result = chk.execute("PRAGMA integrity_check").fetchone()[0]
+            print(f"Chroma integrity_check: {result}")
+            if result != "ok":
+                print("Копия Chroma не прошла проверку")
+                return 1
     if a.prune:
         _prune(backups, "knowledge_base.sqlite3.auto-*", a.keep)
         _prune(backups, "chroma.auto-*", a.keep)

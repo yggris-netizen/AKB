@@ -51,13 +51,21 @@ export function LibraryPage() {
   }, [query, language, excludeDefects, limit]);
 
   return (
-    <div className="mx-auto w-full max-w-[96rem] px-5 pb-16 sm:px-8">
-      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 pt-8 pb-5">
-        <h1 className="font-serif text-[clamp(1.75rem,3vw,2.5rem)] leading-tight font-semibold">{t("Библиотека")}</h1>
-        {data && <p className="text-sm text-muted">{booksWord(data.total, lang)}</p>}
-      </div>
+    <div className="page pb-16">
+      <section className="relative pt-14 pb-8">
+        <div aria-hidden className="hero-orb" />
+        <p className="eyebrow">{t("Каталог")}</p>
+        <h1 className="hero-title mt-3">{t("Библиотека")}</h1>
+        <p className="mt-4 max-w-2xl text-[1.0625rem] leading-relaxed text-muted">{t("Книги по ИИ и машинному обучению: читайте, ищите и учитесь по программе.")}</p>
+        {data && (
+          <p className="mt-6 flex items-baseline gap-2">
+            <span className="num text-3xl text-accent">{data.total}</span>
+            <span className="text-sm text-muted">{booksWord(data.total, lang).replace(/^\d+\s*/, "")}</span>
+          </p>
+        )}
+      </section>
 
-      <form role="search" className="mb-8 flex flex-wrap items-center gap-3" onSubmit={(e) => e.preventDefault()}>
+      <form role="search" className="panel glass sticky top-[4.5rem] z-20 mb-10 flex flex-wrap items-center gap-3 p-3" onSubmit={(e) => e.preventDefault()}>
         <label className="relative min-w-[14rem] flex-1 sm:max-w-md">
           <span className="sr-only">{t("Поиск по названию, автору или номеру")}</span>
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden />

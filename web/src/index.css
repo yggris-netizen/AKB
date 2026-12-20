@@ -1,3 +1,6 @@
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+@import "@fontsource-variable/tektur";
 @import "@fontsource-variable/onest";
 @import "@fontsource-variable/literata";
 @import "@fontsource-variable/jetbrains-mono";
@@ -6,19 +9,21 @@
 /* Три темы. Тёмная: графит и бирюза. Светлая: бумага и индиго. Сепия: пергамент и бутылочно-зелёный. */
 :root,
 [data-theme="dark"] {
-  --bg: #0f141b;
-  --surface: #151c26;
-  --raised: #1c2531;
-  --line: #2a3544;
-  --fg: #e7e5de;
-  --muted: #94a0b0;
-  --accent: #62c0ac;
-  --accent-fg: #0b1814;
-  --warn: #e0b45c;
-  --shadow: 0 1px 1px rgb(0 0 0 / 0.35), 0 10px 20px -10px rgb(0 0 0 / 0.7);
+  --bg: #0b0d10;
+  --surface: #11151a;
+  --raised: #161b22;
+  --line: #2a323c;
+  --fg: #e8ecef;
+  --muted: #9aa4af;
+  --accent: #5ef0c8;
+  --accent-fg: #04140f;
+  --warn: #e8b84f;
+  --shadow: 0 1px 1px rgb(0 0 0 / 0.45), 0 12px 24px -12px rgb(0 0 0 / 0.8);
+  --grid-bg: linear-gradient(#141920 1px, transparent 1px), linear-gradient(90deg, #141920 1px, transparent 1px);
   color-scheme: dark;
 }
 [data-theme="light"] {
+  --grid-bg: none;
   --bg: #f5f6f8;
   --surface: #ffffff;
   --raised: #eceef2;
@@ -32,6 +37,7 @@
   color-scheme: light;
 }
 [data-theme="sepia"] {
+  --grid-bg: none;
   --bg: #e8dcc2;
   --surface: #f0e6d0;
   --raised: #ddd0b2;
@@ -67,9 +73,9 @@
   --color-accent: var(--accent);
   --color-accent-fg: var(--accent-fg);
   --color-warn: var(--warn);
-  --font-sans: "Onest Variable", system-ui, sans-serif;
-  --font-serif: "Literata Variable", Georgia, serif;
-  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  --font-sans: "Geist Variable", system-ui, sans-serif;
+  --font-serif: "Geist Digits", "Tektur Variable", "Geist Variable", system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
 }
 
 html {
@@ -77,7 +83,10 @@ html {
 }
 body {
   margin: 0;
-  background: var(--bg);
+  background-color: var(--bg);
+  background-image: var(--grid-bg, none);
+  background-size: 48px 48px;
+  background-attachment: fixed;
   color: var(--fg);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
@@ -158,7 +167,7 @@ body {
     padding-inline: calc(0.9rem * var(--btn-scale));
     font-size: calc(0.875rem * var(--btn-scale));
     font-weight: 500;
-    border-radius: 8px;
+    border-radius: 10px;
     border: var(--border-w) solid var(--line);
     background: var(--raised);
     color: var(--fg);
@@ -246,17 +255,10 @@ body {
     position: relative;
     aspect-ratio: 3 / 4;
     overflow: hidden;
-    border-radius: 3px 6px 6px 3px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    transition: border-color 0.15s;
     background: var(--raised);
-    box-shadow: var(--shadow);
-  }
-  .cover::after {
-    content: "";
-    position: absolute;
-    inset: 0 auto 0 0;
-    width: 7px;
-    background: linear-gradient(90deg, rgb(0 0 0 / 0.28), rgb(255 255 255 / 0.12) 55%, transparent);
-    pointer-events: none;
   }
   .cover img {
     width: 100%;
@@ -293,3 +295,264 @@ body {
   .drawer, .scrim { animation: none !important; }
   .btn { transition: none; }
 }
+
+/* Design step 1: one page width, mono numbers, small caps label. */
+@layer components {
+  .page {
+    margin-inline: auto;
+    width: 100%;
+    max-width: 90rem;
+    padding-inline: 1.25rem;
+  }
+  @media (min-width: 640px) {
+    .page { padding-inline: 2rem; }
+  }
+  /* Text-heavy pages keep a narrow measure but stay left-aligned with the header. */
+  .page-narrow > * { max-width: 56rem; }
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+}
+
+/* Design step 2a: panels, flat covers, progress bar. */
+@layer components {
+  .panel {
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface);
+  }
+  .progress {
+    height: 8px;
+    border-radius: 4px;
+    background: var(--raised);
+    overflow: hidden;
+  }
+  .progress > span {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    transition: width 0.3s;
+  }
+  a:hover .cover, a:focus-visible .cover { border-color: var(--accent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .progress > span { transition: none; }
+}
+
+/* Design step 3: depth, ambient light, premium controls. */
+html { background: var(--bg); }
+body { background: transparent; background-image: none; isolation: isolate; }
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: var(--ambient, none), var(--grid-bg, none);
+  background-size: auto, 56px 56px, 56px 56px;
+  -webkit-mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, #000 25%, transparent 100%);
+  mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, #000 25%, transparent 100%);
+}
+:root, [data-theme="dark"] {
+  --ambient: radial-gradient(900px 420px at 50% -80px, rgb(94 240 200 / 0.20), transparent 70%);
+  --grid-bg: linear-gradient(#171e27 1px, transparent 1px), linear-gradient(90deg, #171e27 1px, transparent 1px);
+}
+[data-theme="light"], [data-theme="sepia"] { --ambient: none; }
+
+@layer components {
+  .panel {
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.035), transparent 40%), var(--surface);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 18px 40px -28px rgb(0 0 0 / 0.9);
+  }
+  [data-theme="light"] .panel, [data-theme="sepia"] .panel { background: var(--surface); box-shadow: var(--shadow); }
+  .btn-primary {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 86%, white), var(--accent));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 8px 22px -10px color-mix(in srgb, var(--accent) 70%, transparent);
+  }
+  .btn-primary:hover:not(:disabled) { filter: brightness(1.06); transform: translateY(-1px); }
+  .btn { transition: background-color 0.12s, border-color 0.12s, transform 0.12s, filter 0.12s; }
+  .field:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.05rem 0.45rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+  .book .cover {
+    transition: transform 0.25s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.25s, border-color 0.2s;
+    box-shadow: 0 10px 24px -14px rgb(0 0 0 / 0.9);
+  }
+  .book:hover .cover, .book:focus-within .cover {
+    transform: translateY(-4px);
+    border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+    box-shadow: 0 24px 44px -20px rgb(0 0 0 / 0.95), 0 0 36px -10px color-mix(in srgb, var(--accent) 40%, transparent);
+  }
+  .cover-cta {
+    position: absolute;
+    left: 0.6rem;
+    bottom: 0.6rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    background: var(--accent);
+    color: var(--accent-fg);
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 0.2s, transform 0.2s;
+  }
+  .book:hover .cover-cta, .book:focus-within .cover-cta { opacity: 1; transform: none; }
+  @media (hover: none) { .cover-cta { opacity: 1; transform: none; } }
+  .hero-title {
+    font-family: var(--font-serif);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.03;
+    font-size: clamp(2.5rem, 5.2vw, 4rem);
+  }
+  .glass {
+    background: color-mix(in srgb, var(--surface) 78%, transparent);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .book .cover, .cover-cta, .btn-primary:hover:not(:disabled) { transition: none; transform: none; }
+}
+
+/* One title scale for every page (the library keeps its larger hero title). */
+.page h1:not(.hero-title) {
+  font-size: clamp(2.25rem, 4.4vw, 3.25rem);
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+
+/* Design step 4: "Orbyte" look: black, one orange accent, wide techno display font, pill buttons, bracket labels. */
+:root, [data-theme="dark"] {
+  --bg: #050506;
+  --surface: #0b0b0d;
+  --raised: #131315;
+  --line: #222225;
+  --fg: #f4f2ef;
+  --muted: #8d8a86;
+  --accent: #f26a1b;
+  --accent-fg: #1a0a02;
+  --warn: #f0b24a;
+  --ambient: radial-gradient(900px 460px at 50% -120px, rgb(255 140 50 / 0.55), rgb(200 80 20 / 0.16) 55%, transparent 75%);
+  --grid-bg: none;
+}
+.display, .hero-title, .page h1, .page h2.display {
+  font-family: "Tektur Variable", var(--font-sans);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.015em;
+}
+.hero-title { line-height: 1.02; letter-spacing: 0.01em; }
+.page h1:not(.hero-title) { letter-spacing: 0.01em; line-height: 1.08; }
+.md h1, .md h2, .md h3, .md h4 { font-family: "Literata Variable", Georgia, serif; text-transform: none; letter-spacing: 0; }
+.eyebrow { color: var(--muted); letter-spacing: 0.14em; }
+.eyebrow::before { content: "[ "; }
+.eyebrow::after { content: " ]"; }
+.num { font-family: "Tektur Variable", var(--font-mono); letter-spacing: 0.02em; }
+body::before {
+  background-image: var(--ambient, none),
+    radial-gradient(circle at center, rgb(255 255 255 / 0.10) 1px, transparent 1.5px);
+  background-size: auto, 56px 56px;
+}
+
+@layer components {
+  .panel {
+    border-radius: 22px;
+    border-color: var(--line);
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.04), rgb(255 255 255 / 0.01) 45%, transparent), var(--surface);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 30px 60px -40px rgb(0 0 0 / 1);
+  }
+  [data-theme="light"] .panel, [data-theme="sepia"] .panel { border-radius: 14px; }
+  .btn { border-radius: 999px; background: rgb(255 255 255 / 0.04); border-color: rgb(255 255 255 / 0.10); }
+  .btn:hover:not(:disabled) { background: rgb(255 255 255 / 0.08); border-color: rgb(255 255 255 / 0.22); }
+  .btn-primary {
+    background: var(--accent);
+    border-color: transparent;
+    color: var(--accent-fg);
+    font-weight: 600;
+    box-shadow: 0 10px 30px -12px color-mix(in srgb, var(--accent) 80%, transparent);
+  }
+  .btn-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 88%, white); border-color: transparent; }
+  .btn-quiet { background: transparent; border-color: transparent; }
+  .btn-quiet:hover:not(:disabled) { background: rgb(255 255 255 / 0.06); border-color: transparent; }
+  /* Square button with corner brackets, as in the hero of the reference. */
+  .btn-bracket {
+    position: relative;
+    border-radius: 4px;
+    background: #1d1d20;
+    border-color: transparent;
+  }
+  .btn-bracket::before, .btn-bracket::after {
+    content: "";
+    position: absolute;
+    width: 9px;
+    height: 9px;
+    border: 1px solid #fff;
+    pointer-events: none;
+  }
+  .btn-bracket::before { top: -3px; left: -3px; border-right: 0; border-bottom: 0; }
+  .btn-bracket::after { right: -3px; bottom: -3px; border-left: 0; border-top: 0; }
+  .field, .seg { border-radius: 999px; background: rgb(255 255 255 / 0.03); }
+  .seg button { border-radius: 999px; }
+  .cover { border-radius: 16px; }
+  .book .cover, .book:hover .cover { border-color: var(--line); }
+  .book:hover .cover, .book:focus-within .cover {
+    border-color: color-mix(in srgb, var(--accent) 60%, var(--line));
+    box-shadow: 0 24px 44px -20px rgb(0 0 0 / 1), 0 0 50px -12px color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+  .chip { border-radius: 4px; }
+  .glass { background: color-mix(in srgb, var(--bg) 70%, transparent); border-radius: 999px; }
+}
+[data-theme="dark"] header.sticky nav a { font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; }
+[data-theme="dark"] header.sticky a[aria-label="AKB"] { font-family: "Tektur Variable", var(--font-sans); font-size: 1.15rem; letter-spacing: 0.14em; }
+
+/* Dotted sphere in the library hero: pure CSS, no images. */
+.hero-orb {
+  position: absolute;
+  top: 0.5rem;
+  right: 6%;
+  width: clamp(12rem, 21vw, 19rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 0%, rgb(255 170 90 / 0.55), transparent 55%),
+    radial-gradient(circle, rgb(255 205 150 / 0.95) 0 0.9px, transparent 1.4px) 0 0 / 6px 6px;
+  -webkit-mask-image: radial-gradient(circle at 50% 30%, #000 20%, rgb(0 0 0 / 0.35) 55%, transparent 72%);
+  mask-image: radial-gradient(circle at 50% 30%, #000 20%, rgb(0 0 0 / 0.35) 55%, transparent 72%);
+  filter: drop-shadow(0 0 40px rgb(242 106 27 / 0.35));
+}
+[data-theme="light"] .hero-orb, [data-theme="sepia"] .hero-orb { display: none; }
+@media (max-width: 760px) { .hero-orb { opacity: 0.35; right: -4rem; } }
+
+/* Design step 4b: Tektur draws "4" like the Cyrillic "Ч". Digits come from Geist, letters stay Tektur. */
+@font-face {
+  font-family: "Geist Digits";
+  src: url("../node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2") format("woff2-variations");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0030-0039;
+}
+.display, .hero-title, .page h1, .page h2.display, .num,
+[data-theme="dark"] header.sticky a[aria-label="AKB"] {
+  font-family: "Geist Digits", "Tektur Variable", var(--font-sans);
+}
+.num { font-family: "Geist Digits", "Geist Mono Variable", ui-monospace, monospace; }

@@ -2,24 +2,28 @@
 
 [![CI](https://github.com/yggris-netizen/AKB/actions/workflows/ci.yml/badge.svg)](https://github.com/yggris-netizen/AKB/actions/workflows/ci.yml)
 
-A local-first study library. Put your PDFs in, then read, search, ask questions
-and follow a learning programme with progress tracking. Everything runs on your
-machine; cloud LLMs are optional and used only by the tutor.
+A local-first study library. Drop in your PDFs, then read, search, ask
+questions and follow a learning programme with progress tracking. Everything
+runs on your machine; cloud LLMs are optional and used only by the tutor.
 
 *Русская версия: [README.ru.md](README.ru.md)*
 
-| Library | Reader |
+| Library | Search |
 |---|---|
-| ![Library](docs/screenshots/library.png) | ![Reader](docs/screenshots/reader.png) |
-| **Search** | **Lesson** |
-| ![Search](docs/screenshots/search.png) | ![Lesson](docs/screenshots/lesson.png) |
+| ![Library](docs/screenshots/library.png) | ![Search](docs/screenshots/search.png) |
+| **Reader** | **Study program** |
+| ![Reader](docs/screenshots/reader.png) | ![Study program](docs/screenshots/program.png) |
+| **Add books** | **Bookmarks** |
+| ![Add books](docs/screenshots/add-books.png) | ![Bookmarks](docs/screenshots/bookmarks.png) |
 
-The interface is currently in Russian only. The code, API and docs of the
-code are in English.
+*Screenshots show the author's personal library. The repository itself contains
+no books; use demo mode to try the app.*
+
+![Architecture](docs/architecture.svg)
 
 ## Try it in one command
 
-The repository ships no books. A demo mode builds four short sample books and a
+The repository ships no books. Demo mode builds four short sample books and a
 three-lesson programme, then starts the web app on them. Nothing touches your
 real data.
 
@@ -32,50 +36,52 @@ python scripts/run_demo.py          # Windows: demo.cmd
 ```
 
 It opens `http://127.0.0.1:8001`. Without Ollama running, search falls back to
-full-text only, which is enough for the demo.
+full-text only, which is enough for the demo. The interface switches between
+English and Russian in the settings.
 
 ## What it does
 
-- **Ingest** PDFs: text extraction with PyMuPDF, OCR fallback for scans
-  (RapidOCR), quality checks, chunking, deduplication by content hash.
+- **Prepare PDFs** with `pdfflow`, a separate package of nine resumable stages:
+  intake, deduplication by content hash, quality scoring, text-or-OCR decision,
+  OCR, metadata, table of contents, selection, packaging. The source file is
+  never modified and every stage can be re-run.
+- **Add books** from one screen: upload or pick a PDF, review the result, load
+  it into the library. Loading shows real progress (stages, percent, elapsed
+  and remaining time, a log) and takes a verified backup first.
 - **Hybrid search**: SQLite FTS5 and vector search (ChromaDB + Ollama
   embeddings) merged with reciprocal rank fusion. If vectors are unavailable it
-  degrades to FTS-only instead of failing.
+  degrades to full-text instead of failing.
 - **Reader** with page navigation and KaTeX formulas.
-- **Tutor**: answers grounded in retrieved pages, with a provider cascade
+- **Tutor**: answers grounded in the retrieved pages, with a provider cascade:
   Gemini, then an OpenAI-compatible service (Groq), then local Ollama.
-- **Learning loop**: a programme of lessons linked to book pages, reading
-  progress, self-check questions with grades, practice and time tracking, a
-  progress report. Progress is a single JSON file.
-- **Web UI in Russian or English**, with voice answers recognized locally
-  (faster-whisper, install the `voice` extra).
-- **Spaced review** from the command line.
+- **Learning loop**: programmes of lessons linked to book pages, reading
+  progress, self-check questions with grades, practice and time tracking.
+- **Voice answers** recognized locally (faster-whisper, `voice` extra).
+- **Safe maintenance**: removal tools move data to a quarantine folder with a
+  rollback journal instead of deleting it.
 
-## Architecture
+## Engineering decisions
 
-```mermaid
-flowchart LR
-    PDF[PDF files] --> I[ingest: extract, OCR, chunk]
-    I --> DB[(SQLite + FTS5)]
-    I --> V[(ChromaDB)]
-    DB --> S[hybrid search, RRF]
-    V --> S
-    S --> T[tutor cascade: Gemini, Groq, Ollama]
-    S --> API[FastAPI /api/v1]
-    T --> API
-    L[(progress.json)] <--> API
-    API --> W[React + Vite web UI]
-```
-
-Design decisions worth knowing:
-
-- **The main database is opened read-only** by the API (`db.connect_readonly`).
-  Only ingestion writes to it, so the web layer cannot corrupt the library.
-- **Progress lives in a plain JSON file**, written atomically (temp file, `.bak`,
-  `os.replace`) under a lock. A broken file is never overwritten.
-- **Graceful degradation everywhere**: no Ollama means FTS-only search; no
-  Gemini key means the next tutor provider is tried.
+- **The API opens the main database read-only.** Only ingestion writes to it,
+  so the web layer cannot corrupt the library.
+- **Every destructive step is dry-run first.** Scripts print a plan and change
+  nothing until `--apply`; removal goes to quarantine with a journal that can be
+  restored with `--restore`.
+- **Back up, then write.** Loading a book copies the SQLite file and the vector
+  store, runs an integrity check, and only then ingests.
+- **Idempotent by content.** Books are identified by SHA-256, so the same file
+  is never ingested twice; pipeline stages are resumable.
+- **A quality gate that knows its limits.** Text is scored for garbage
+  characters and for words that mix Latin and Cyrillic letters, the signature of
+  OCR that guessed the wrong alphabet; such output is marked `low_quality`
+  instead of being indexed as clean.
+- **Progress lives in a plain JSON file**, written atomically (temp file,
+  `.bak`, `os.replace`) under a lock. A broken file is never overwritten.
+- **Graceful degradation**: no Ollama means full-text search; no Gemini key
+  means the next tutor provider is tried.
 - **Configuration is environment-only** (`AKB_*`), see `.env.example`.
+
+More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Use it with your own books
 
@@ -88,20 +94,17 @@ python -m akb review
 python -m akb backup
 ```
 
-Optional: install Ollama and pull the models named in `.env`
-(`nomic-embed-text` for embeddings, a chat model for local answers). Put tutor
-API keys in `.env`, never in the repository. Your learning programme is a JSON
-file, `AKB_PROGRAM_PATH` (default `learning/program.json`); `demo/program.json`
-shows the format.
-
-Start the API and the web UI built in `web/dist` the same way `run_demo.py`
-does, or run `npm run dev` in `web/` for development.
+Or use the **Add books** page in the web UI. Optional: install Ollama and pull
+the models named in `.env` (`nomic-embed-text` for embeddings, a chat model for
+local answers). Put tutor API keys in `.env`, never in the repository. A learning
+programme is a JSON file, `AKB_PROGRAM_PATH` (default `learning/program.json`);
+`demo/program.json` shows the format.
 
 ## Development
 
 ```bash
 pip install -e ".[dev,tools,ocr]"
-python -m pytest -q             # 190 tests
+python -m pytest -q             # 555 tests
 cd web && npm run build         # type check and bundle
 ```
 
@@ -110,16 +113,24 @@ CI runs both on every push (Python 3.11 and 3.12, Node 22).
 Stack: Python 3.11+, FastAPI, SQLite/FTS5, ChromaDB, Ollama, PyMuPDF; React 19,
 Vite 7, TypeScript, Tailwind 4, Radix, KaTeX.
 
-## Status
+## Status and known limits
 
-Working: ingestion, search, reader, tutor, lessons and progress, voice answers,
-Russian and English interface, demo mode.
-Draft: the knowledge graph.
+Working: pdfflow, ingestion, search, reader, tutor, lessons and progress, voice
+answers, English and Russian interface, demo mode.
+
+Known limits:
+
+- OCR uses RapidOCR with its default models, which do not recognise Cyrillic
+  reliably (output turns into Latin look-alikes). The quality gate flags such
+  text; for Russian scans a Cyrillic recognition model is still to be added.
+- The knowledge graph is a draft.
 
 ## Copyright note
 
 Do not commit books or scans. `data/`, `.env` and `demo_data/` are git-ignored.
-The demo books were written for this project.
+The demo books were written for this project. Book covers and pages visible in
+the screenshots belong to their respective publishers and are shown only to
+illustrate the interface.
 
 ## License
 

@@ -27,7 +27,7 @@ export function BookmarksPage() {
   const shown = (items ?? []).filter((m) => !bookId || m.book_id === bookId);
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-5 pb-16 sm:px-8">
+    <div className="page page-narrow pb-16">
       <div className="flex flex-wrap items-center justify-between gap-3 pt-8 pb-5">
         <h1 className="font-serif text-[clamp(1.75rem,3vw,2.5rem)] leading-tight font-semibold">{t("Закладки и заметки")}</h1>
         {books.length > 1 && (

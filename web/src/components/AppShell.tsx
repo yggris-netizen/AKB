@@ -1,11 +1,11 @@
-import { BookOpen, Bookmark, GraduationCap, Library, Search, SlidersHorizontal } from "lucide-react";
 import type { ReactNode } from "react";
+import { SlidersHorizontal } from "lucide-react";
 import { lastReaderHref } from "../lib/router";
 import { usePrefs, useT } from "../lib/prefs";
 
 const SOON = "Пока недоступно";
 
-export function AppShell(props: { children: ReactNode; onOpenSettings: () => void; active: string; onOpenPalette: () => void }) {
+export function AppShell(props: { children: ReactNode; onOpenSettings: () => void; active: string }) {
   const t = useT();
   const { prefs, update } = usePrefs();
   // Подпись на языке, на который переключаем.
@@ -13,46 +13,43 @@ export function AppShell(props: { children: ReactNode; onOpenSettings: () => voi
     ? ({ code: "en", label: "EN", title: "Switch to English" } as const)
     : ({ code: "ru", label: "RU", title: "Переключить на русский" } as const);
   const tabs = [
-    { id: "library", label: "Библиотека", icon: Library, href: "#/" },
-    { id: "reader", label: "Читалка", icon: BookOpen, href: lastReaderHref() ?? undefined },
-    { id: "search", label: "Поиск", icon: Search, href: "#/search" },
-    { id: "bookmarks", label: "Закладки и заметки", icon: Bookmark, href: "#/bookmarks" },
-    { id: "learning", label: "Программа обучения", icon: GraduationCap, href: "#/learning" },
+    { id: "library", label: "Библиотека", href: "#/" },
+    { id: "reader", label: "Читалка", href: lastReaderHref() ?? undefined },
+    { id: "search", label: "Поиск", href: "#/search" },
+    { id: "bookmarks", label: "Закладки и заметки", href: "#/bookmarks" },
+    { id: "learning", label: "Программа обучения", href: "#/learning" },
+    { id: "golden", label: "Рекомендации", href: "#/golden" },
+    { id: "upload", label: "Добавить книги", href: "#/upload" },
   ] as const;
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur">
-        <div className="mx-auto flex h-14 w-full max-w-[96rem] items-center gap-6 px-5 sm:px-8">
-          <a href="#/" className="font-serif text-xl font-bold tracking-tight">
+      <header className="sticky top-0 z-30 border-b border-line bg-bg/75 backdrop-blur-xl">
+        <div className="page flex h-16 items-center gap-6">
+          <a href="#/" className="flex shrink-0 items-center gap-2 font-mono text-[0.95rem] font-medium tracking-[0.08em]" aria-label="AKB">
+            <span aria-hidden className="inline-block size-2.5 bg-accent" />
             AKB
           </a>
-          <nav aria-label={t("Разделы")} className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
+          <nav aria-label={t("Разделы")} className="flex min-w-0 flex-1 flex-wrap items-center gap-0.5">
             {tabs.map((tab) => {
-              const Icon = tab.icon;
               const current = tab.id === props.active;
-              const base = "inline-flex shrink-0 items-center gap-2 rounded-md px-3 py-1.5 text-sm";
+              const base = "inline-flex shrink-0 items-center whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-[0.8125rem]";
               return "href" in tab && tab.href ? (
-                <a key={tab.id} href={tab.href} aria-current={current ? "page" : undefined} className={`${base} ${current ? "bg-raised text-fg" : "text-muted hover:text-fg"}`}>
-                  <Icon className="size-4" aria-hidden />
+                <a key={tab.id} href={tab.href} aria-current={current ? "page" : undefined} className={`${base} ${current ? "border-line bg-raised text-fg" : "border-transparent text-muted hover:text-fg"}`}>
+                  {current && <span aria-hidden className="mr-2 size-1.5 rounded-full bg-accent shadow-[0_0_8px_var(--accent)]" />}
                   {t(tab.label)}
                 </a>
               ) : (
-                <span key={tab.id} aria-disabled="true" title={t(tab.id === "reader" ? "Откройте книгу в библиотеке" : SOON)} className={`${base} cursor-not-allowed text-muted/60`}>
-                  <Icon className="size-4" aria-hidden />
+                <span key={tab.id} aria-disabled="true" title={t(tab.id === "reader" ? "Откройте книгу в библиотеке" : SOON)} className={`${base} cursor-not-allowed border-transparent text-muted/60`}>
                   {t(tab.label)}
                 </span>
               );
             })}
           </nav>
-          <button type="button" className="btn btn-quiet hidden sm:inline-flex" onClick={props.onOpenPalette} aria-label={t("Быстрый поиск, Ctrl+K")}>
-            <Search className="size-4" aria-hidden />
-            <kbd className="font-sans text-xs">Ctrl+K</kbd>
-          </button>
-          <button type="button" className="btn btn-quiet" lang={other.code} aria-label={other.title} title={other.title} onClick={() => update({ ui_language: other.code })}>
+          <button type="button" className="btn btn-quiet shrink-0" lang={other.code} aria-label={other.title} title={other.title} onClick={() => update({ ui_language: other.code })}>
             {other.label}
           </button>
-          <button type="button" className="btn btn-quiet btn-icon" aria-label={t("Настройки")} onClick={props.onOpenSettings}>
+          <button type="button" className="btn btn-quiet btn-icon shrink-0" aria-label={t("Настройки")} onClick={props.onOpenSettings}>
             <SlidersHorizontal className="size-[1.1rem]" />
           </button>
         </div>

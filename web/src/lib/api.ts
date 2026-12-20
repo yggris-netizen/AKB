@@ -1,4 +1,4 @@
-import type { AskOut, BookList, LessonChanges, LessonDetail, Marked, Mode, Overview, PageOut, PageState, Prefs, QaItem, SearchOut, Style, TocItem, TutorOut, VoiceLanguage, VoiceModel } from "./types";
+import type { AskOut, BookList, GoldenCandidate, GoldenGenerated, GoldenItem, GoldenList, GoldenUsage, DraftProgram, ProgramPreview, SavedProgram, LessonChanges, LessonDetail, Marked, Mode, Overview, PageOut, PageState, Prefs, Programs, QaItem, SearchOut, IntakeDetail, IntakeJob, LoadPlan, StagedFile, Style, TocItem, TutorOut, VoiceLanguage, VoiceModel } from "./types";
 import { serverText, tr, type Lang } from "./i18n";
 
 const BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? "";
@@ -109,6 +109,11 @@ export const api = {
   ) => json<TutorOut>("/tutor/compare", { method: "POST", body: JSON.stringify(body) }, signal),
   bookmarks: (bookId?: string, signal?: AbortSignal) =>
     json<Marked[]>(bookId ? `/bookmarks?book_id=${encodeURIComponent(bookId)}` : "/bookmarks", undefined, signal),
+  programs: (signal?: AbortSignal) => json<Programs>("/programs", undefined, signal),
+  activateProgram: (id: string) =>
+    json<Programs>(`/programs/${encodeURIComponent(id)}/activate`, { method: "POST" }),
+  deleteProgram: (id: string) =>
+    json<Programs>(`/programs/${encodeURIComponent(id)}`, { method: "DELETE" }),
   overview: (signal?: AbortSignal) => json<Overview>("/learning/overview", undefined, signal),
   lesson: (id: string, signal?: AbortSignal) =>
     json<LessonDetail>(`/learning/lessons/${encodeURIComponent(id)}`, undefined, signal),
@@ -122,6 +127,40 @@ export const api = {
       body: audio,
       headers: { "Content-Type": audio.type || "application/octet-stream" },
     }),
+  goldenLists: (signal?: AbortSignal) => json<GoldenItem[]>("/golden", undefined, signal),
+  golden: (id: string, signal?: AbortSignal) => json<GoldenList>(`/golden/${encodeURIComponent(id)}`, undefined, signal),
+  deleteGolden: (id: string) => json<{ removed: string }>(`/golden/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  goldenUsage: (signal?: AbortSignal) => json<GoldenUsage>("/golden/usage", undefined, signal),
+  generateGolden: (body: { topic: string; level: string; count: number }, signal?: AbortSignal) =>
+    json<GoldenGenerated>("/golden/generate", { method: "POST", body: JSON.stringify(body) }, signal),
+  saveGoldenDraft: (body: { topic: string; level: string; provider: string; entries: GoldenCandidate[] }) =>
+    json<GoldenList>("/golden/drafts", { method: "POST", body: JSON.stringify(body) }),
+  previewProgram: (body: { topic: string; level: string; lessons: number; book_ids: string[] }, signal?: AbortSignal) =>
+    json<ProgramPreview>("/program-builder/preview", { method: "POST", body: JSON.stringify(body) }, signal),
+  saveProgram: (body: { program_id: string; title: string; program: DraftProgram }) =>
+    json<SavedProgram>("/program-builder/save", { method: "POST", body: JSON.stringify(body) }),
+  manualUploads: (signal?: AbortSignal) => json<StagedFile[]>("/acquisition/manual", undefined, signal),
+  uploadPdf: (file: File) =>
+    json<StagedFile>(`/acquisition/manual/upload?filename=${encodeURIComponent(file.name)}`, {
+      method: "POST",
+      body: file,
+      headers: { "Content-Type": "application/pdf" },
+    }),
+  rejectUpload: (sha: string) => json<StagedFile>(`/acquisition/manual/${sha}/reject`, { method: "POST" }),
+  removeUpload: (sha: string) => json<{ removed: string }>(`/acquisition/manual/${sha}`, { method: "DELETE" }),
+  sendToIntake: (sha: string) =>
+    json<{ job_id: string; created: boolean }>(`/intake/from-upload/${sha}`, { method: "POST" }),
+  loadPlan: (jobId: string) => json<LoadPlan>(`/intake/jobs/${encodeURIComponent(jobId)}/load-plan`),
+  loadBook: (jobId: string, sha256: string) =>
+    json<{ started: boolean }>(`/intake/jobs/${encodeURIComponent(jobId)}/load`, { method: "POST", body: JSON.stringify({ sha256, confirm: true }) }),
+  intakeJobs: (signal?: AbortSignal) => json<IntakeJob[]>("/intake/jobs", undefined, signal),
+  removeIntakeJob: (jobId: string) =>
+    json<{ removed: string }>(`/intake/jobs/${encodeURIComponent(jobId)}`, { method: "DELETE" }),
+  cleanupIntake: () => json<{ removed: string[] }>("/intake/jobs/cleanup", { method: "POST" }),
+  intakeJob: (jobId: string, signal?: AbortSignal) => json<IntakeDetail>(`/intake/jobs/${encodeURIComponent(jobId)}`, undefined, signal),
+  putIntakeOverride: (jobId: string, kind: "metadata" | "structure" | "package", body: Record<string, unknown>) =>
+    json<{ saved: Record<string, unknown> }>(`/intake/jobs/${encodeURIComponent(jobId)}/override/${kind}`, { method: "PUT", body: JSON.stringify(body) }),
+  runIntake: (jobId: string) => json<{ status: string }>(`/intake/jobs/${encodeURIComponent(jobId)}/run`, { method: "POST" }),
   prefs: () => json<Prefs>("/prefs"),
   savePrefs: (prefs: Prefs) => json<Prefs>("/prefs", { method: "PUT", body: JSON.stringify(prefs) }),
   resetPrefs: () => json<Prefs>("/prefs", { method: "DELETE" }),

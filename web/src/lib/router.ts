@@ -6,6 +6,8 @@ export type Route =
   | { name: "search"; q: string }
   | { name: "bookmarks" }
   | { name: "learning" }
+  | { name: "upload" }
+  | { name: "golden"; id: string | null }
   | { name: "lesson"; id: string };
 
 export function parse(hash: string): Route {
@@ -13,6 +15,9 @@ export function parse(hash: string): Route {
   const parts = path.split("/").filter(Boolean);
   if (parts[0] === "search") return { name: "search", q: new URLSearchParams(query).get("q") ?? "" };
   if (parts[0] === "bookmarks") return { name: "bookmarks" };
+  // #/intake — прежний адрес «Приёма PDF»: теперь это шаг 2 той же страницы.
+  if (parts[0] === "upload" || parts[0] === "intake") return { name: "upload" };
+  if (parts[0] === "golden") return { name: "golden", id: parts[1] ? decodeURIComponent(parts[1]) : null };
   if (parts[0] === "learning" && parts[1]) return { name: "lesson", id: decodeURIComponent(parts[1]) };
   if (parts[0] === "learning") return { name: "learning" };
   if (parts[0] === "reader" && parts[1]) {
@@ -28,6 +33,8 @@ export function parse(hash: string): Route {
 }
 
 export const searchHref = (q = "") => (q ? `#/search?q=${encodeURIComponent(q)}` : "#/search");
+
+export const goldenHref = (id: string) => `#/golden/${encodeURIComponent(id)}`;
 
 export const lessonHref = (id: string) => `#/learning/${encodeURIComponent(id)}`;
 

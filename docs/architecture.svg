@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 700" width="1240" height="700">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#9a9aa6"/></marker></defs>
+<rect width="1240" height="700" rx="18" fill="#0b0b0d"/>
+<text x="40" y="52" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif" font-size="26" font-weight="700" fill="#ececf0" text-anchor="start">AKB</text>
+<text x="100" y="52" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif" font-size="16" font-weight="400" fill="#9a9aa6" text-anchor="start">architecture: from PDF to a study session</text>
+<line x1="40" y1="66" x2="1200" y2="66" stroke="#2a2a30"/>
+<text x="40" y="100" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" font-weight="600" fill="#f26a1b" text-anchor="start">[ 1 ] PREPARE</text>
+<rect x="40" y="112" width="300" height="462" rx="12" fill="#101013" stroke="#2a2a30" stroke-width="1.5"/>
+<text x="190" y="138" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#ececf0" text-anchor="middle">pdfflow</text>
+<text x="190" y="156" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#9a9aa6" text-anchor="middle">separate package, resumable stages</text>
+<rect x="70" y="172" width="240" height="34" rx="12" fill="#141417" stroke="#2a2a30" stroke-width="1.5"/>
+<text x="190.0" y="194.0" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="15" font-weight="600" fill="#ececf0" text-anchor="middle">intake</text>
+<rect x="70" y="216" width="240" height="34" rx="12" fill="#141417" stroke="#2a2a30" stroke-width="1.5"/>
+<text x="190.0" y="238.0" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="15" font-weight="600" fill="#ececf0" text-anchor="middle">dedup (sha256)</text>
+<path d="M190 206 L190 216" stroke="#9a9aa6" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<rect x="70" y="260" width="240" height="34" rx="12" fill="#141417" stroke="#f26a1b" stroke-width="2"/>
+<text x="190.0" y="282.0" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="15" font-weight="600" fill="#ececf0" text-anchor="middle">quality</text>
+<path d="M190 250 L190 260" stroke="#9a9aa6" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<rect x="70" y="304" width="240" height="34" rx="12" fill="#141417" stroke="#2a2a30" stroke-width="1.5"/>
+<text x="190.0" y="326.0" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="15" font-weight="600" fill="#ececf0" text-anchor="middle">method (text / OCR)</text>
+<path d="M190 294 L190 304" stroke="#9a9aa6" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<rect x="70" y="348" width="240" height="34" rx="12" fill="#141417" stroke="#2a2a30" stroke-width="1.5"/>
+<text x="190.0" y="370.0" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="15" font-weight="600" fill="#ececf0" text-anchor="middle">ocr</text>
+<path d="M190 338 L190 348" stroke="#9a9aa6" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<rect x="70" y="392" width="240" height="34" rx="12" fill="#141417" stroke="#2a2a30" stroke-width="1.5"/>
+<text x="190.0" y="414.0" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="15" font-weight="600" fill="#ececf0" text-anchor="middle">metadata</text>
+<path d="M190 382 L190 392" stroke="#9a9aa6" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<rect x="70" y="436" width="240" height="34" rx="12" fill="#141417" stroke="#2a2a30" stroke-width="1.5"/>
+<text x="190.0" y="458.0" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="15" font-weight="600" fill="#ececf0" text-anchor="middle">structure (TOC)</text>
+<path d="M190 426 L190 436" stroke="#9a9aa6" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<rect x="70" y="480" width="240" height="34" rx="12" fill="#141417" stroke="#2a2a30" stroke-width="1.5"/>
+<text x="190.0" y="502.0" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="15" font-weight="600" fill="#ececf0" text-anchor="middle">selection</text>
+<path d="M190 470 L190 480" stroke="#9a9aa6" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<rect x="70" y="524" width="240" height="34" rx="12" fill="#141417" stroke="#2a2a30" stroke-width="1.5"/>
+<text x="190.0" y="546.0" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="15" font-weight="600" fill="#ececf0" text-anchor="middle">package</text>
+<path d="M190 514 L190 524" stroke="#9a9aa6" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<text x="400" y="100" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" font-weight="600" fill="#f26a1b" text-anchor="start">[ 2 ] LOAD</text>
+<rect x="400" y="112" width="290" height="200" rx="12" fill="#101013" stroke="#2a2a30" stroke-width="1.5"/>
+<text x="545" y="138" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#ececf0" text-anchor="middle">load_book</text>
+<text x="545" y="156" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#9a9aa6" text-anchor="middle">live progress, one load at a time</text>
+<rect x="425" y="172" width="240" height="34" rx="12" fill="#141417" stroke="#2a2a30" stroke-width="1.5"/>
+<text x="545.0" y="194.0" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif" font-size="15" font-weight="600" fill="#ececf0" text-anchor="middle">backup SQLite + Chroma</text>
+<rect x="425" y="216" width="240" height="34" rx="12" fill="#141417" stroke="#2a2a30" stroke-width="1.5"/>
+<text x="545.0" y="238.0" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif" font-size="15" font-weight="600" fill="#ececf0" text-anchor="middle">extract, enrich, chunk</text>
+<rect x="425" y="260" width="240" height="34" rx="12" fill="#141417" stroke="#f26a1b" stroke-width="2"/>
+<text x="545.0" y="282.0" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif" font-size="15" font-weight="600" fill="#ececf0" text-anchor="middle">store + index</text>
+<path d="M545 206 L545 216" stroke="#9a9aa6" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<path d="M545 250 L545 260" stroke="#9a9aa6" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<text x="400" y="352" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" font-weight="600" fill="#f26a1b" text-anchor="start">[ 3 ] STORE</text>
+<rect x="400" y="366" width="135" height="64" rx="12" fill="#141417" stroke="#2a2a30" stroke-width="1.5"/>
+<text x="467.5" y="394.0" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif" font-size="15" font-weight="600" fill="#ececf0" text-anchor="middle">SQLite</text>
+<text x="467.5" y="414.0" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#9a9aa6" text-anchor="middle">books, chunks, FTS5</text>
+<rect x="555" y="366" width="135" height="64" rx="12" fill="#141417" stroke="#2a2a30" stroke-width="1.5"/>
+<text x="622.5" y="394.0" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif" font-size="15" font-weight="600" fill="#ececf0" text-anchor="middle">ChromaDB</text>
+<text x="622.5" y="414.0" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#9a9aa6" text-anchor="middle">vectors</text>
+<path d="M545 294 L470 366" stroke="#9a9aa6" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<path d="M545 294 L620 366" stroke="#9a9aa6" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<rect x="400" y="452" width="290" height="50" rx="12" fill="#141417" stroke="#2a2a30" stroke-width="1.5"/>
+<text x="545.0" y="473.0" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif" font-size="15" font-weight="600" fill="#ececf0" text-anchor="middle">quarantine + rollback journal</text>
+<text x="545.0" y="493.0" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#9a9aa6" text-anchor="middle">nothing is deleted outright</text>
+<rect x="400" y="520" width="290" height="54" rx="12" fill="#141417" stroke="#2a2a30" stroke-width="1.5"/>
+<text x="545.0" y="543.0" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif" font-size="15" font-weight="600" fill="#ececf0" text-anchor="middle">backups</text>
+<text x="545.0" y="563.0" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#9a9aa6" text-anchor="middle">rotated, verified</text>
+<text x="760" y="100" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" font-weight="600" fill="#f26a1b" text-anchor="start">[ 4 ] SERVE</text>
+<rect x="760" y="112" width="200" height="64" rx="12" fill="#141417" stroke="#f26a1b" stroke-width="2"/>
+<text x="860.0" y="140.0" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif" font-size="15" font-weight="600" fill="#ececf0" text-anchor="middle">hybrid search</text>
+<text x="860.0" y="160.0" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#9a9aa6" text-anchor="middle">FTS5 + vectors, RRF</text>
+<rect x="760" y="212" width="200" height="64" rx="12" fill="#141417" stroke="#2a2a30" stroke-width="1.5"/>
+<text x="860.0" y="240.0" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif" font-size="15" font-weight="600" fill="#ececf0" text-anchor="middle">FastAPI /api/v1</text>
+<text x="860.0" y="260.0" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#9a9aa6" text-anchor="middle">DB opened read-only</text>
+<rect x="760" y="312" width="200" height="64" rx="12" fill="#141417" stroke="#2a2a30" stroke-width="1.5"/>
+<text x="860.0" y="340.0" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif" font-size="15" font-weight="600" fill="#ececf0" text-anchor="middle">tutor cascade</text>
+<text x="860.0" y="360.0" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#9a9aa6" text-anchor="middle">Gemini, Groq, Ollama</text>
+<rect x="760" y="412" width="200" height="64" rx="12" fill="#141417" stroke="#2a2a30" stroke-width="1.5"/>
+<text x="860.0" y="440.0" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif" font-size="15" font-weight="600" fill="#ececf0" text-anchor="middle">progress.json</text>
+<text x="860.0" y="460.0" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#9a9aa6" text-anchor="middle">atomic writes, .bak</text>
+
+
+<path d="M860 176 L860 212" stroke="#9a9aa6" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+
+
+<rect x="760" y="512" width="200" height="62" rx="12" fill="#141417" stroke="#2a2a30" stroke-width="1.5"/>
+<text x="860.0" y="539.0" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif" font-size="15" font-weight="600" fill="#ececf0" text-anchor="middle">voice</text>
+<text x="860.0" y="559.0" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#9a9aa6" text-anchor="middle">faster-whisper, local</text>
+
+<text x="1020" y="100" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" font-weight="600" fill="#f26a1b" text-anchor="start">[ 5 ] STUDY</text>
+<rect x="1020" y="112" width="180" height="462" rx="12" fill="#101013" stroke="#f26a1b" stroke-width="2"/>
+<text x="1110" y="140" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif" font-size="15" font-weight="700" fill="#ececf0" text-anchor="middle">React + Vite UI</text>
+<rect x="1040" y="164" width="140" height="40" rx="12" fill="#141417" stroke="#2a2a30" stroke-width="1.5"/>
+<text x="1110.0" y="189.0" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif" font-size="15" font-weight="600" fill="#ececf0" text-anchor="middle">Library</text>
+<rect x="1040" y="220" width="140" height="40" rx="12" fill="#141417" stroke="#2a2a30" stroke-width="1.5"/>
+<text x="1110.0" y="245.0" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif" font-size="15" font-weight="600" fill="#ececf0" text-anchor="middle">Search</text>
+<rect x="1040" y="276" width="140" height="40" rx="12" fill="#141417" stroke="#2a2a30" stroke-width="1.5"/>
+<text x="1110.0" y="301.0" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif" font-size="15" font-weight="600" fill="#ececf0" text-anchor="middle">Add books</text>
+<rect x="1040" y="332" width="140" height="40" rx="12" fill="#141417" stroke="#2a2a30" stroke-width="1.5"/>
+<text x="1110.0" y="357.0" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif" font-size="15" font-weight="600" fill="#ececf0" text-anchor="middle">Reader</text>
+<rect x="1040" y="388" width="140" height="40" rx="12" fill="#141417" stroke="#2a2a30" stroke-width="1.5"/>
+<text x="1110.0" y="413.0" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif" font-size="15" font-weight="600" fill="#ececf0" text-anchor="middle">Lessons</text>
+<rect x="1040" y="444" width="140" height="40" rx="12" fill="#141417" stroke="#2a2a30" stroke-width="1.5"/>
+<text x="1110.0" y="469.0" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif" font-size="15" font-weight="600" fill="#ececf0" text-anchor="middle">Progress</text>
+<path d="M960 244 L1020 244" stroke="#9a9aa6" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<path d="M340 340 L400 300" stroke="#9a9aa6" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<text x="40" y="640" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif" font-size="14" font-weight="400" fill="#9a9aa6" text-anchor="start">PDF in  →  prepared  →  stored and indexed  →  searched, read, tutored, tracked</text>
+<text x="40" y="664" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" font-weight="400" fill="#9a9aa6" text-anchor="start">Default mode: everything runs locally. Cloud LLMs are optional and used only by the tutor.</text>
+<rect x="388" y="354" width="314" height="88" rx="14" fill="none" stroke="#2a2a30" stroke-width="1.2" stroke-dasharray="4 4"/>
+<path d="M702 398 L736 398 L736 144 L760 144" stroke="#9a9aa6" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<path d="M760 244 L744 244 L744 543" stroke="#9a9aa6" stroke-width="1.5" fill="none"/>
+<path d="M744 344 L760 344" stroke="#9a9aa6" stroke-width="1.5" fill="none"/>
+<path d="M744 444 L760 444" stroke="#9a9aa6" stroke-width="1.5" fill="none"/>
+<path d="M744 543 L760 543" stroke="#9a9aa6" stroke-width="1.5" fill="none"/>
+</svg>

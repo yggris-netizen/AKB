@@ -233,7 +233,7 @@ function LessonView({ initial }: { initial: LessonDetail }) {
   }
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-5 pb-16 sm:px-8">
+    <div className="page page-narrow pb-16">
       <a href="#/learning" className="mt-6 inline-flex items-center gap-1.5 text-sm text-muted hover:text-fg">
         <ArrowLeft className="size-4" aria-hidden />
         {t("Программа обучения")}
@@ -365,7 +365,7 @@ export function LessonPage({ lessonId }: { lessonId: string }) {
 
   if (error) {
     return (
-      <div className="mx-auto w-full max-w-4xl px-5 pt-8 sm:px-8">
+      <div className="page page-narrow pt-8">
         <div role="alert" className="max-w-xl rounded-lg border border-line bg-surface p-4 text-sm">
           <p className="font-medium">{t("Урок не загрузился")}</p>
           <p className="mt-1 text-muted">{error}</p>

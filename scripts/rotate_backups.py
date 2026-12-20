@@ -231,7 +231,7 @@ def main(argv=None) -> int:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
     from akb.config import CHROMA_DIR, DATA_DIR, DB_PATH
 
-    external = Path(os.getenv("AKB_BACKUP_E", r"E:\AKB_backup"))
+    external = Path(os.getenv("AKB_BACKUP_E", str(Path.home() / "akb_backup")))
     return rotate(DATA_DIR, DB_PATH, CHROMA_DIR, external,
                   apply=args.apply, allow_shrink=args.allow_shrink)
 
