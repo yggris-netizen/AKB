@@ -60,8 +60,11 @@ the program, not the model, attaches the page references.
 Extraction reports the share of garbage characters and the share of words that
 mix Latin and Cyrillic letters. The second signal catches OCR that recognised
 Cyrillic text as Latin look-alikes: such text is marked `low_quality` rather
-than indexed as clean. Known limit: RapidOCR's default models do not read
-Cyrillic reliably, so Russian scans need a Cyrillic model.
+than indexed as clean. RapidOCR's default models do not read Cyrillic reliably;
+`scripts/fetch_ocr_models.py` downloads an Eastern Slavic recognition model and
+detector into `data/models/ocr`, which the extractor then uses (override with
+`AKB_OCR_MODELS_DIR` or the `AKB_OCR_*` file variables). On three scanned
+Russian pages the share of mixed-alphabet words dropped from about 7% to under 1%.
 
 ## Safety rules the code follows
 
