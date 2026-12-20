@@ -104,7 +104,7 @@ programme is a JSON file, `AKB_PROGRAM_PATH` (default `learning/program.json`);
 
 ```bash
 pip install -e ".[dev,tools,ocr]"
-python -m pytest -q             # 555 tests
+python -m pytest -q
 cd web && npm run build         # type check and bundle
 ```
 
